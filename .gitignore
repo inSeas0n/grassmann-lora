@@ -11,3 +11,10 @@ lean/.lake/
 *.ilean
 *.trace
 results/*.tmp
+paper/*.pdf
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc

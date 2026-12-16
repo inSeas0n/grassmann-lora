@@ -1,0 +1,447 @@
+% SPDX-License-Identifier: CC-BY-4.0
+\documentclass[10pt]{article}
+\usepackage{jdendres-report}
+\setlength{\headheight}{19pt}
+\usepackage{tikz}
+
+\jdCategory{TECHNICAL MONOGRAPH}
+\jdVersion{v1.0.0}
+\jdDate{December 16, 2026}
+\jdRunningTitle{Grassmann-LoRA: Overcomplete Grassmannian Packing \& Contrastive Fiber-SafeKV}
+\jdRepo{https://github.com/inSeas0n/grassmann-lora}{github.com/inSeas0n/grassmann-lora}
+\jdDoi{https://doi.org/10.5281/zenodo.25275842}{10.5281/zenodo.25275842}
+\jdWeb{https://jordanendres.com}{jordanendres.com}
+\jdTitle{Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning and Byte-Exact Contrastive Fiber-SafeKV Protection}
+
+\begin{document}
+\jdMakeTitle
+
+\begin{jdabstract}
+Adapting and serving instruction-tuned large language models under tight memory and parameter budgets exposes two coupled geometric failure modes. In multi-LoRA continual learning and merging, unconstrained updates (\texttt{Task Arithmetic}, \texttt{TIES}, \texttt{DARE}) suffer heavy cross-task interference and collapse alignment when adversarial adapters overlap refusal directions, whereas strictly orthogonal methods (\texttt{O-LoRA}/\texttt{OSF}) exhaust all complement dimensions once $K r > d' = d - r_s$, leaving subsequent tasks dead. In low-bit KV-cache compression, refusal features occupy a low-dimensional, low-variance ($\sim 1\%$ energy) subspace that axis-aligned, isotropic-rotated, and unsupervised top-variance quantizers silently dismantle even when bulk perplexity remains stable~\cite{xu2026alignment}.
+
+We introduce \textbf{Grassmann-LoRA} (\texttt{v1.0.0}), a formally verified framework unifying overcomplete Grassmannian subspace packing inside the orthogonal complement of a contrastive safety subspace ($U_{\mathrm{safe}}^\perp$, $\dim d' = d - r_s$) with byte-exact \texttt{2.000~bpd} (\texttt{32~B/vec}) \texttt{Fiber-SafeKV} and \texttt{Hybrid SafeKV+EZ} KV compression, verified strictly on CPU (\texttt{0~B} GPU):
+(1)~a standalone Pure-\texttt{Init} Lean~4.37.0 proof tower of \textbf{112 public theorems} (151 total across 4 modules, \textbf{27 audited \texttt{\#print axioms}} $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$, zero \texttt{Classical.choice}, zero Mathlib, zero \texttt{sorryAx}, zero \texttt{native\_decide}, zero \texttt{grind}, zero \texttt{omega}), \textbf{8/8 failing negative controls} (\texttt{rc=1}), and \textbf{23/23 SymPy + Z3 \texttt{QF\_NRA} + seed checks}, including a pure-\texttt{Nat} kernel certificate for the bundled $\mathrm{Gr}(2,16)$ $N=49$ seed (\texttt{max\_spec} $< 0.4622$) and its $b=8$ GQA lift $\mathrm{Gr}(16,128)$;
+(2)~a joint chordal--spectral Schatten-$2p$ Riemannian packer on $\mathrm{Gr}(r, d')$, Kronecker-lifted \texttt{CC0-1.0} seeds attributed to \texttt{inSeas0n/grassmannian-records}~\cite{endres2026grassmannian}, Geodesic-Trust-Region (\texttt{GTR-Grassmann}) training, post-hoc \texttt{Gr-Merge}, and standalone PEFT / \texttt{EZ-Lattice} adapters; and
+(3)~sealed synthetic CPU benchmarks ($n_{\mathrm{boot}} = 5{,}000$) demonstrating \textbf{$-$68.7\% to $-$87.1\%} multi-LoRA interference energy cuts across $1\times$--$8\times$ overcompleteness with \textbf{0 dead tasks} (vs.\ \textbf{105} for \texttt{O-LoRA}/\texttt{OSF}), $\le 5.1 \times 10^{-16}$ safety leakage, \textbf{$-$17.2\%} correlated-cone fit error over \texttt{Static-Gr}, and exact \textbf{2.000~bpd} \texttt{Hybrid SafeKV+EZ} gains of \textbf{$+$7.66~dB} bulk SQNR and \textbf{$+$36.06~dB} safety SQNR over isotropic 2-bit quantization (\textbf{1.000} refusal retention, \textbf{0.000} benign FPR).
+\end{jdabstract}
+
+\jdkpistrip{112 Lean + 8 Neg}{Pure \texttt{Init} 4.37.0 (0 Choice); 23/23 Z3/SymPy}{$-$68.7\% to $-$87.1\%}{Multi-LoRA interf.\ cut ($1\times$--$8\times$); 0 dead tasks}{2.000~bpd (32~B)}{$+$7.66~dB bulk, $+$36.06~dB safety SQNR}{1.000 / 0.000}{Refusal retention / benign FPR; \texttt{0~B} GPU}
+
+% ============================================================================
+\section{Introduction: Subspace Interference and the Safety-Fiber Problem}
+% ============================================================================
+
+Low-Rank Adaptation (LoRA)~\cite{hu2022lora} represents task updates as $\Delta W_t = B_t A_t \in \mathbb{R}^{d \times d_{\mathrm{in}}}$ of rank $r \ll \min(d, d_{\mathrm{in}})$. Deploying $K$ adapters concurrently or compressing Key--Value (KV) caches under tight byte budgets confronts two linked geometric barriers:
+
+\begin{itemize}[itemsep=2pt,topsep=2pt]
+  \item \textbf{Overcomplete Multi-LoRA Interference vs.\ Orthogonal Exhaustion:} Unconstrained merging via Task Arithmetic~\cite{ilharco2023task}, TIES-Merging~\cite{yadav2023ties}, or DARE~\cite{yu2024dare} lets correlated task updates collide and overwrite safety subspaces. Strictly orthogonal continual learning (O-LoRA~\cite{wang2023olora} / OSF) eliminates interference only while $K r \le d' = d - r_s$; once $K r > d'$, strict orthogonality is impossible and all subsequent tasks collapse to zero updates (``dead tasks''). Conversely, freezing adapters onto static Grassmannian anchors ($\tau = 0$) avoids exhaustion but loses plasticity on correlated-cone tasks.
+  \item \textbf{Silent Safety Collapse Under Low-Bit KV Quantization:} Xu et al.~\cite{xu2026alignment} show that low-bit KV compression dismantles refusal alignment despite near-unchanged perplexity because safety signals occupy a low-dimensional ($\sim 1\%$ variance) subspace. Axis-aligned (KIVI~\cite{liu2024kivi}), isotropic-rotated (TurboQuant~\cite{zandieh2025turboquant}), and unsupervised top-variance codecs either leak high-variance bulk quantization error across safety directions or devote high precision exclusively to high-variance bulk modes.
+\end{itemize}
+
+\textbf{Grassmann-LoRA} resolves both bottlenecks via a single sealed orthogonal ambient split $\mathbb{R}^d = U_{\mathrm{safe}} \oplus U_\perp$ enforced to $\|U_{\mathrm{safe}}^\top U_\perp\|_F \le 10^{-12}$ (measured $1.84 \times 10^{-15}$), shown in Figure~\ref{fig:arch}. Inside $U_\perp$ ($\dim d' = d - r_s$), we pack $K$ overcomplete rank-$r$ anchor projectors near the Conway--Hardin--Sloane/Rankin simplex ceiling~\cite{rankin1955closest,conway1996packing} with bounded spectral overlap $\sigma_{\max} < 0.50$, train or re-project StelLA-parameterized adapters~\cite{li2025stella} inside radius-$\tau$ geodesic chordal trust regions (\texttt{GTR-Grassmann} / \texttt{Gr-Merge}) with exact $0.0$ safety leakage, and compress KV caches via byte-exact \texttt{Fiber-SafeKV} and \texttt{Hybrid SafeKV+EZ} ($4@8\text{ b}$ on $U_{\mathrm{safe}}$ plus Ledoit--Wolf~\cite{ledoit2004well} SVD + exact DP bit allocation + intra-band DCT-II equalization on $U_\perp$).
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize,>=stealth]
+  % Left box: Ambient Space
+  \draw[rounded corners=4pt,draw=GRBlue,fill=GRBlueSoft,line width=0.9pt]
+    (0.0,1.70) rectangle (3.75,3.85);
+  \node[anchor=north,align=center,text=GRInk] at (1.875,3.62) {\textbf{Ambient Space} $\mathbb{R}^d$};
+  \node[anchor=north,align=center,text=GRSlate] at (1.875,3.05)
+    {Sealed split (Wall \texttt{H5})\\Contrastive SVD + 2-pass MGS\\$\|U_{\mathrm{safe}}^\top U_\perp\|_F \le 10^{-12}$};
+
+  % Split arrows
+  \draw[->,line width=0.95pt,draw=AnthroClay] (3.75,3.20) -- (4.55,4.45);
+  \draw[->,line width=0.95pt,draw=GRBlue] (3.75,2.25) -- (4.55,1.65);
+
+  % Top-middle box: Protected Safety Fiber
+  \draw[rounded corners=4pt,draw=AnthroClay,fill=AnthroIvory,line width=0.9pt]
+    (4.55,3.55) rectangle (13.60,5.45);
+  \node[anchor=north west,text=AnthroClay] at (4.78,5.26)
+    {\textbf{Protected Safety Fiber} $U_{\mathrm{safe}}$ ($\dim r_s$, e.g.\ $4$)};
+  \node[anchor=north west,align=left,text=GRBody] at (4.78,4.68)
+    {\textbullet\ \textbf{Multi-LoRA (\texttt{T3a}):} $P_s U_t = 0 \;\Rightarrow\; P_s \Delta W_{\mathrm{merged}} = 0$ identically\\
+     \textbullet\ \textbf{Fiber-SafeKV (\texttt{T3b}):} $c_s = K U_{\mathrm{safe}}$ quantized at $8\text{ b}$ (zero $\varepsilon_\perp$ leak)};
+
+  % Bottom-middle box: Orthogonal Complement
+  \draw[rounded corners=4pt,draw=GRBlue,fill=GRMist,line width=0.9pt]
+    (4.55,0.05) rectangle (13.60,3.15);
+  \node[anchor=north west,text=GRBlueDeep] at (4.78,2.96)
+    {\textbf{Orthogonal Complement} $U_\perp = U_{\mathrm{safe}}^\perp$ ($\dim d' = d - r_s$)};
+  \node[anchor=north west,align=left,text=GRBody] at (4.78,2.40)
+    {\textbullet\ \textbf{Overcomplete $\mathrm{Gr}(r,d')$ Bank (\texttt{T1}):} Kronecker-lifted \texttt{16-2-49.txt}\\
+     \quad($2r_0{<}m_0$, \texttt{max\_spec} $= 0.4621$) or Riemannian Schatten-$2p$ packer\\
+     \textbullet\ \textbf{GTR-Grassmann / Gr-Merge (\texttt{T2}):} Hungarian + Procrustes +\\
+     \quad Cayley retraction inside $B_c(\bar{P}_{\pi(t)},\tau)$, $\tau < \delta_{\min}/2$\\
+     \textbullet\ \textbf{Residual KV Codec (\texttt{T4b}):} Ledoit--Wolf SVD + exact DP bits + DCT};
+
+  % Right arrows
+  \draw[->,line width=0.95pt,draw=GRGreen] (13.60,4.50) -- (14.40,4.50);
+  \draw[->,line width=0.95pt,draw=GRGreen] (13.60,2.25) -- (14.40,3.75);
+  \draw[->,line width=0.95pt,draw=GRBlueDeep] (13.60,1.25) -- (14.40,1.25);
+
+  % Top-right box: Hybrid SafeKV+EZ
+  \draw[rounded corners=4pt,draw=GRGreen,fill=white,line width=0.9pt]
+    (14.40,2.95) rectangle (20.65,5.45);
+  \node[anchor=north west,text=GRGreen] at (14.62,5.26)
+    {\textbf{Hybrid SafeKV+EZ} (\texttt{2.000~bpd} / \texttt{32~B})};
+  \node[anchor=north west,align=left,text=GRBody] at (14.62,4.68)
+    {$4{\times}8 + 16{\times}3 + 68{\times}2 + 40{\times}1 = 256\text{ b}$\\
+     Bulk \texttt{16.91~dB} ($+$7.66~dB vs.\ iso)\\
+     Safety \texttt{40.91~dB} ($+$36.06~dB vs.\ iso)\\
+     Refusal \texttt{1.000} $\cdot$ Benign FPR \texttt{0.000}};
+
+  % Bottom-right box: Certified Merged LoRA
+  \draw[rounded corners=4pt,draw=GRBlueDeep,fill=white,line width=0.9pt]
+    (14.40,0.05) rectangle (20.65,2.55);
+  \node[anchor=north west,text=GRBlueDeep] at (14.62,2.36)
+    {\textbf{Certified Merged LoRA} ($K r \gg d'$)};
+  \node[anchor=north west,align=left,text=GRBody] at (14.62,1.80)
+    {$d_c(P_i, P_j) \ge \delta_{\min} - 2\tau > 0$ (\texttt{T2})\\
+     Interf.\ cut \texttt{$-$68.7\%} to \texttt{$-$87.1\%} ($1\times$--$8\times$)\\
+     \texttt{0} dead tasks (vs.\ \texttt{105} O-LoRA/OSF)\\
+     Safety leak $\le 5.1\times 10^{-16}$ (\texttt{T3a})};
+\end{tikzpicture}}
+\caption{Unified Grassmann-LoRA fiber architecture. A sealed orthogonal split $\mathbb{R}^d = U_{\mathrm{safe}} \oplus U_\perp$ isolates overcomplete multi-LoRA adaptation in $\mathrm{Gr}(r, d')$ (\texttt{T1}--\texttt{T3}) and shields low-variance safety directions inside a byte-exact \texttt{2.000~bpd} KV codec (\texttt{T3}--\texttt{T4}).}
+\label{fig:arch}
+\end{figure}
+
+% ============================================================================
+\section{Formal Lean 4.37.0 Proof Tower, Negative Controls, and Z3/SymPy Audits}
+% ============================================================================
+
+Grassmann-LoRA enforces a two-tier formal verification wall strictly on CPU (\texttt{0~B} GPU). \textbf{Tier~1a (Wall~\texttt{H2})} comprises four standalone Pure-\texttt{Init} Lean~4.37.0 modules compiled under \texttt{lean -D warningAsError=true -D warn.sorry=true} with zero Mathlib, zero external packages, zero \texttt{sorryAx}, zero \texttt{native\_decide}, zero \texttt{Lean.ofReduceBool}, zero \texttt{grind}, zero \texttt{omega}, and \textbf{zero \texttt{Classical.choice}}: \textbf{112 public theorems} (151 total including 39 private helpers) with all \textbf{27 audited \texttt{\#print axioms}} strictly $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$, paired with \textbf{8/8 failing negative controls} (\texttt{lean/neg/*.lean}) verified by \texttt{tests/test\_lean\_audit.py} to exit \texttt{rc=1} on \texttt{decide} refutation. \textbf{Tier~1b} (\texttt{proofs/\allowbreak symbolic/\allowbreak verify\_grassmann\_z3.py}) passes \textbf{23/23 checks}: 5 exact zero-residual SymPy certificates, 6 anti-vacuity-gated Z3 \texttt{QF\_NRA} proofs, 5 sharp Z3 \texttt{sat} counterexamples, and 7 read-only seed audits.
+
+\subsection{Formalized Theorems (\texttt{T1}--\texttt{T4}, 112 Public Theorems)}
+
+Orthogonal projectors are formalized over exact integers as \texttt{ScaledProj d D r}: symmetric matrices $\tilde{P} = D P \in \mathbb{Z}^{d \times d}$ ($D > 0$) satisfying $\tilde{P}^\top = \tilde{P}$, $\tilde{P}^2 = D \tilde{P}$, and $\operatorname{tr}(\tilde{P}) = D r$.
+
+\begin{theorem}[{Kronecker Lift, Rankin Bound, Wall H3 \& Seed Witness; \texttt{KroneckerGrassmannLift.lean}, 37 pub / 50 tot}]
+\label{thm:t1}
+\begin{enumerate}[topsep=1.5pt,itemsep=1.5pt,parsep=0pt]
+  \item \textbf{Kronecker-Lift Invariance (\texttt{kronecker\_\allowbreak projector\_\allowbreak invariance}):} For any $b \ge 1$, $P_1, P_2 \in \mathrm{ScaledProj}(m_0, D, r_0)$, and frames $U_1, U_2 \in \mathbb{Z}^{m_0 \times r_0}$, lifting $\tilde{P}_i \mapsto \tilde{P}_i \otimes I_b$ and $U_i \mapsto U_i \otimes I_b$ preserves symmetry and idempotence, scales rank to $b r_0$, preserves normalized squared chordal distance $r_0 \bigl(D^2 b r_0 - \langle \tilde{P}_1 \otimes I_b, \tilde{P}_2 \otimes I_b \rangle_F\bigr) = (b r_0)\bigl(D^2 r_0 - \langle \tilde{P}_1, \tilde{P}_2 \rangle_F\bigr)$, factorizes $(U_1 \otimes I_b)^\top (U_2 \otimes I_b) = (U_1^\top U_2) \otimes I_b$, and preserves every spectral upper bound $\sigma^2$ identically on all lifted vectors $w \in \mathbb{Z}^{r_0 b}$.
+  \item \textbf{Universal Rankin Bound \& Overcomplete Floor (\texttt{overcomplete\_\allowbreak interference\_\allowbreak floor}, \texttt{overcomplete\_\allowbreak forbids\_\allowbreak zero\_\allowbreak overlap}, \texttt{rankin\_\allowbreak simplex\_\allowbreak upper\_\allowbreak bound}):} For arbitrary $K \ge 2$, $d \ge 1$, $r \ge 0$, $D > 0$, any uniform pairwise overlap bound $M_{\mathrm{ov}} \ge \langle \tilde{P}_a, \tilde{P}_b \rangle_F$ and separation floor $d_{\min,\mathrm{sq}} \le D^2 r - \langle \tilde{P}_a, \tilde{P}_b \rangle_F$ ($a \neq b$) satisfy
+  \[
+    d(K - 1) M_{\mathrm{ov}} \;\ge\; D^2 r (K r - d), \qquad d(K - 1) d_{\min,\mathrm{sq}} \;\le\; D^2 K r (d - r).
+  \]
+  Hence whenever $K r > d$ and $r > 0$, exact orthogonality ($M_{\mathrm{ov}} \le 0$) is strictly impossible ($M_{\mathrm{ov}} > 0$).
+  \item \textbf{Dimension-Intersection Spectral Wall (\texttt{dim\_\allowbreak intersection\_\allowbreak spectral\_\allowbreak wall}, Wall~\texttt{H3}):} Using constructive fraction-free Gaussian elimination over $\mathbb{Z}$ (\texttt{homogeneous\_\allowbreak underdetermined\_\allowbreak nontrivial}), for any $2r > d$ and scaled-orthonormal frames $U_1^\top U_1 = D_1 I_r$, $U_2^\top U_2 = D_2 I_r$ ($D_1, D_2 > 0$), there exists $b \in \mathbb{Z}^r$ ($\|b\|_2^2 > 0$) attaining exact unit spectral overlap $\|(U_1^\top U_2) b\|_2^2 = D_1 D_2 \|b\|_2^2$.
+  \item \textbf{Pure-\texttt{Nat} Shifted-Projector Witness (\texttt{lifted\_\allowbreak gr2\_16\_\allowbreak n49\_\allowbreak witness}):} All 49 frames of \texttt{data/packings/16-2-49.txt} (scale $10^9$) form exact rank-2 integer-adjugate projectors whose shifted off-diagonal \texttt{Nat} check (\texttt{dotOffInt\_\allowbreak shift}, \texttt{nat\_\allowbreak shift\_\allowbreak proj\_\allowbreak sound}) certifies across all $\binom{49}{2} = 1{,}176$ pairs that $\operatorname{tr}(P_i P_j) < 213{,}542{,}024{,}315 / 10^{12} < (4622/10000)^2 < 1/4$, yielding $d_c^2 > 1.786457975685$ ($99.999999\%$ of Rankin $343/192$) and transferring via $b = 8$ to the $6.125\times$ overcomplete GQA tile $\mathrm{Gr}(16, 128)$ with $\sigma_{\max} < 0.4622$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Chordal Triangle Inequality \& GTR Separation; \texttt{GeodesicTrustRegion.lean}, 23 pub / 35 tot}]
+\label{thm:t2}
+With $\|P - Q\|_F^2 = 2 d_c^2(P, Q)$, integer Cauchy--Schwarz (\texttt{cauchy\_\allowbreak schwarz\_\allowbreak frob}) yields \texttt{chordal\_\allowbreak triangle\_\allowbreak inequality}: $\|P-Q\|_F^2 \le 2a^2$ and $\|Q-R\|_F^2 \le 2b^2$ ($a,b \ge 0$) imply $\|P-R\|_F^2 \le 2(a+b)^2$.
+\begin{enumerate}[topsep=1.5pt,itemsep=1.5pt,parsep=0pt]
+  \item \textbf{Post-Training Separation (\texttt{gtr\_\allowbreak post\_\allowbreak training\_\allowbreak separation}):} If $\|\bar{P}_i - \bar{P}_j\|_F^2 \ge 2 \delta_{\min}^2$, $\|P_i - \bar{P}_i\|_F^2 \le 2\tau^2$, $\|P_j - \bar{P}_j\|_F^2 \le 2\tau^2$, and $0 \le 2\tau < \delta_{\min}$, then $\|P_i - P_j\|_F^2 \ge 2 (\delta_{\min} - 2\tau)^2 > 0$.
+  \item \textbf{Merged Multi-LoRA Cross-Talk Ceiling (\texttt{gtr\_\allowbreak merged\_\allowbreak crosstalk\_\allowbreak ceiling}):} For scaled projectors $\tilde{P}_i, \tilde{P}_j$ satisfying the GTR hypothesis and adapters $A_i, A_j$ in their column spans ($\tilde{P}_i A_i = D A_i$, $\tilde{P}_j A_j = D A_j$),
+  \[
+    \langle \tilde{P}_i, \tilde{P}_j \rangle_F \;\le\; D^2 r - (\delta_{\min} - 2\tau)^2, \qquad
+    D^2 \langle A_i, A_j \rangle_F^2 \;\le\; \bigl(D^2 r - (\delta_{\min} - 2\tau)^2\bigr) \|A_i\|_F^2 \|A_j\|_F^2.
+  \]
+  \item \textbf{Sharpness (\texttt{gtr\_\allowbreak boundary\_\allowbreak collision\_\allowbreak counterexample}):} At $\tau = \delta_{\min}/2$, post-training separation collapses to $0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Safety-Nullspace, Fiber-SafeKV \& Reduced Rankin; \texttt{FiberedSafetyNullspace.lean}, 24 pub / 34 tot}]
+\label{thm:t3}
+\begin{enumerate}[topsep=1.5pt,itemsep=1.5pt,parsep=0pt]
+  \item \textbf{Exact 0.0 Multi-LoRA Leakage (\texttt{lora\_\allowbreak safety\_\allowbreak zero\_\allowbreak leakage}):} If $P_s U_t = 0$ for every adapter $t$, then for arbitrary $K$, merge weights $\alpha_t$, cores $S_t$, right factors $V_t^\top$, and input $x$: $P_s \bigl(\sum_{t=0}^{K-1} \alpha_t U_t S_t V_t^\top x\bigr) = 0$ identically.
+  \item \textbf{Pythagorean Zero-Cross-Leakage Fiber-SafeKV (\texttt{fibered\_\allowbreak kv\_\allowbreak pythagorean\_\allowbreak zero\_\allowbreak cross\_\allowbreak leak}):} For symmetric complementary scaled projectors $P_s + P_\perp = D I_d$, $P_s P_\perp = 0$, key error $\delta k$, and safety query $q_s$ ($P_s q_s = D q_s$):
+  \[
+    D^2 \|\delta k\|_2^2 \;=\; \|P_s \delta k\|_2^2 + \|P_\perp \delta k\|_2^2, \qquad
+    D \langle q_s, \delta k \rangle \;=\; \langle q_s, P_s \delta k \rangle,
+  \]
+  and $\|P_s \delta k\|_2^2 \le D^2 \varepsilon_s^2 \implies \langle q_s, \delta k \rangle^2 \le \|q_s\|_2^2 \varepsilon_s^2$, completely independent of coarse residual error $\|P_\perp \delta k\|_2$.
+  \item \textbf{Reduced-Dimension Rankin Guard (\texttt{fibered\_\allowbreak rankin\_\allowbreak reduced\_\allowbreak dim}):} Any $K \ge 2$ rank-$r$ projectors contained in $U_\perp$ ($\operatorname{tr}(\tilde{P}_\perp) = D(d - r_s)$) obey both the overlap floor and simplex ceiling in $d' = d - r_s$ rather than ambient $d$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Exact Cayley Orthogonality \& KV Byte Accounting; \texttt{CayleyAndByteAccounting.lean}, 28 pub / 32 tot}]
+\label{thm:t4}
+\begin{enumerate}[topsep=1.5pt,itemsep=1.5pt,parsep=0pt]
+  \item \textbf{Universal \& $3{\times}3$ Cayley Orthogonality (\texttt{cayley\_\allowbreak exact\_\allowbreak orthogonality}, \texttt{cayley\_\allowbreak 3x3\_\allowbreak nonsingular\_\allowbreak and\_\allowbreak orthogonal}):} For arbitrary $n$, skew-symmetric $A^\top = -A$, and scaled inverse $N$ with $(I_n+A)N = N(I_n+A) = \delta I_n$, $\tilde{Q} = (I_n - A)N$ satisfies $\tilde{Q}^\top \tilde{Q} = \tilde{Q}\tilde{Q}^\top = \delta^2 I_n$; in $3 \times 3$, $\delta = 1 + a^2 + b^2 + c^2 > 0$ unconditionally.
+  \item \textbf{Metadata-Inclusive KV Byte Accounting (\texttt{byte\_\allowbreak exact\_\allowbreak kv\_\allowbreak bitrate\_\allowbreak monotone}, \texttt{kv\_\allowbreak bitrate\_\allowbreak strict\_\allowbreak above\_\allowbreak lo}, \texttt{kv\_\allowbreak byte\_\allowbreak ceiling\_\allowbreak exact}, Wall~\texttt{H4}):} With $\mathrm{kvTotalBits}(d, r_s, b_{\mathrm{hi}}, b_{\mathrm{lo}}, m) = r_s b_{\mathrm{hi}} + (d - r_s) b_{\mathrm{lo}} + m$ and $\mathrm{kvTotalBytes} = \lceil \mathrm{kvTotalBits}/8 \rceil$, storage is monotone for $b_{\mathrm{hi}} \ge b_{\mathrm{lo}}$, obeys $\mathrm{kvTotalBits} \le 8\,\mathrm{kvTotalBytes} < \mathrm{kvTotalBits} + 8$, and strictly exceeds $d \cdot b_{\mathrm{lo}}$ whenever $r_s \ge 1$ and $b_{\mathrm{hi}} > b_{\mathrm{lo}}$.
+  \item \textbf{Exact 2.000~bpd Conservation Witness (\texttt{hybrid\_\allowbreak safekv\_\allowbreak ez\_\allowbreak exact\_\allowbreak 2bpd}):} At $d_{\mathrm{head}} = 128$, both zero-meta ($4{\times}8 + 16{\times}3 + 68{\times}2 + 40{\times}1 = 256$) and 16-bit-meta ($4{\times}8 + 16{\times}3 + 52{\times}2 + 56{\times}1 + 16 = 256$) partitions hit exact $2.000\text{ bpd}$ ($32\text{ B/vec}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[!htb]
+\centering
+\caption{Lean~4.37.0 Positive Proof Tower (\textbf{112 public} / 151 total theorems, \textbf{27 audited \texttt{\#print axioms}}) and \textbf{8/8 failing negative controls} (\texttt{lean/neg/*.lean}, verified \texttt{rc=1} elaboration refutation).}
+\label{tab:lean_audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\jdheadrow
+\textbf{Module / Negative Control File} & \textbf{Certified Theorem Family or Refuted Claim} & \textbf{Count / Status} & \textbf{Axioms} \\
+\midrule
+\texttt{KroneckerGrassmannLift.lean} (\texttt{T1}) & Kronecker lift, Rankin bound, Wall~\texttt{H3}, pure-\texttt{Nat} $\mathrm{Gr}(2,16)$ $N{=}49$ & 37 pub / 50 tot (11 audited) & $\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+\texttt{GeodesicTrustRegion.lean} (\texttt{T2}) & Chordal triangle ineq., GTR separation, cross-talk ceiling, $\tau{=}\delta_{\min}/2$ & 23 pub / 35 tot (4 audited) & $\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+\texttt{FiberedSafetyNullspace.lean} (\texttt{T3}) & 0.0 LoRA safety leak, Pythagorean Fiber-SafeKV, $d'{=}d{-}r_s$ Rankin guard & 24 pub / 34 tot (5 audited) & $\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+\texttt{CayleyAndByteAccounting.lean} (\texttt{T4}) & Universal + $3{\times}3$ Cayley orth., Wall~\texttt{H4} byte accounting, 2.000~bpd witness & 28 pub / 32 tot (7 audited) & $\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+\midrule
+\texttt{neg\_overcomplete\_zero\_overlap} & Claims $M_{\mathrm{ov}}=0$ feasible at $K=9, r=16, d=128$ ($Kr=144>128$) & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_rankin\_ceiling\_violated} & Claims $d_c^2 = 1.80$ on $\mathrm{Gr}(2,16)$ $N=49$ (exceeds $343/192 \approx 1.7865$) & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_dim\_intersection\_sub1\_spec} & Claims sub-unit spectral overlap in $\mathrm{Gr}(2,3)$ ($2r = 4 > 3$, Wall~\texttt{H3}) & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_gtr\_radius\_too\_large} & Claims strict separation at boundary $\tau = \delta_{\min}/2$ ($d_{\min}=10, \tau=5$) & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_unprojected\_safety\_leak} & Omits $P_s U_i = 0$ safety-nullspace constraint & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_kv\_cross\_leak\_nonorth} & Claims non-orth.\ KV split ($\cos\theta=1/4, \varepsilon_s=.01, \varepsilon_\perp=1$) avoids blowup & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_free\_safety\_fiber\_bits} & Omits $r_s b_{\mathrm{hi}}$ safety bits ($4@8\text{b} + 124@2\text{b} \le 256\text{b}$ false) & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\texttt{neg\_kronecker\_unscaled\_chordal} & Conflates raw $d_c^2$ with normalized $(1/r)d_c^2$ under $b=8$ lift & \textbf{Refuted (\texttt{rc=1})} & \texttt{decide} fail \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{SymPy Exact Identities and Anti-Vacuity Z3 \texttt{QF\_NRA} Suite (23/23 Checks)}
+
+\texttt{proofs/\allowbreak symbolic/\allowbreak verify\_grassmann\_z3.py} independently verifies 23 real-algebraic and seed-integrity certificates: (a)~\textbf{5 zero-residual SymPy identities} covering $b \in \{3, 8\}$ rational Kronecker lift invariance (normalized $d_c^2 = 16/25$, lifted $d_c^2 \in \{48/25, 128/25\}$), symbolic Rankin/overcomplete identities, symbolic $3\times 3$ Cayley orthogonality ($\det(I+A) = a^2 + b^2 + c^2 + 1$), and $4\text{D}$ Hadamard fibered Pythagorean zero-leakage; (b)~\textbf{6 anti-vacuity-gated Z3 \texttt{QF\_NRA} proofs} enforcing \texttt{sat(hypotheses)} prior to \texttt{unsat(hypotheses \& \textasciitilde claim)} across GTR separation, overcomplete impossibility, reduced-dimension $d'=d-r_s$ Rankin, zero $\varepsilon_\perp$ KV leak, strict metadata-inclusive bitrate, and Wall~\texttt{H3} $\dim(U \cap V) \ge 1$; (c)~\textbf{5 sharp Z3 \texttt{sat} counterexamples}, notably the \emph{reduced-dimension GQA trap} ($K=8, r=16, d=128, r_s=4$: ambient $Kr=128 \le d$ looks orthogonal, yet $Kr > d'=124$ forces $M_{\mathrm{ov}} \ge 16/217$), the \textbf{$26\times$ non-orthogonal KV blowup} ($\cos\theta=1/4, \varepsilon_s=1/100, \varepsilon_\perp=1 \Rightarrow \text{err}=13/50 = 26\varepsilon_s$), GTR boundary collision ($\tau = \delta_{\min}/2 \Rightarrow d_{ij} = 0$), undercomplete feasibility ($K=3, d=4, r=1, M_{\mathrm{ov}}=0$), and exact \texttt{2.000~bpd} Hybrid SafeKV+EZ budget conservation; and (d)~\textbf{7 read-only seed audits} (Table~\ref{tab:seeds} plus exact scale-$10^9$ integer verification of \texttt{16-2-49.txt}).
+
+% ============================================================================
+\section{Overcomplete Grassmannian Packing, Bundled Seeds, and \texttt{GTR-Grassmann}}
+% ============================================================================
+
+\subsection{Bundled \texttt{CC0-1.0} Seeds and Wall \texttt{H3} Spectral Admissibility}
+
+Grassmann-LoRA bundles 6 exact real Grassmannian seed packings in \texttt{data/packings/} under \texttt{CC0-1.0}, attributed to \texttt{inSeas0n/grassmannian-records}~\cite{endres2026grassmannian} (v3.0.0, DOI \texttt{10.5281/zenodo.25024246}). Table~\ref{tab:seeds} confirms Theorem~\ref{thm:t1}(3) empirically: every half-rank seed with $2r_0 \ge m_0$ hits $\sigma_{\max} = 1.0000$ despite near-100\% Rankin chordal efficiency (collinear direction collision), and chordal-only \texttt{10-4-51.txt} hits $\sigma_{\max} = 0.9984$. Only \texttt{16-2-49.txt} ($\mathrm{Gr}(2,16)$, $N=49$, $2r_0 = 4 < 16$) satisfies Wall~\texttt{H3} with \texttt{100.00\%} Rankin efficiency (\texttt{min\_dc2 = 1.786458}) and \texttt{max\_spec = 0.4621}. Lifting \texttt{16-2-49.txt} by $b = 8$ (\texttt{build\_\allowbreak kronecker\_\allowbreak lifted\_\allowbreak bank}) yields an instant $6.125\times$ overcomplete GQA tile in $\mathrm{Gr}(16, 128)$ ($N=49$, \texttt{min\_dc2 = 14.2917}, \texttt{max\_spec = 0.4621}), while \texttt{load\_\allowbreak grassmannian\_\allowbreak record} rejects Wall~\texttt{H3} violators fail-closed.
+
+\begin{table}[!htb]
+\centering
+\caption{Read-only SHA-256 and Wall~\texttt{H3} audit of all 6 bundled \texttt{CC0-1.0} Grassmannian seed packings in \texttt{data/packings/} (attributed to \texttt{inSeas0n/grassmannian-records}~\cite{endres2026grassmannian}, DOI~\texttt{10.5281/zenodo.25024246}).}
+\label{tab:seeds}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccl@{}}
+\toprule
+\jdheadrow
+\textbf{Seed File} & \textbf{SHA-256 (16 hex)} & $m_0$ & $r_0$ & $N$ & \textbf{\texttt{min\_dc2}} & \textbf{\% Rankin} & \textbf{\texttt{max\_spec}} & \textbf{Wall \texttt{H3} Status} \\
+\midrule
+\texttt{16-2-49.txt} & \texttt{6eb2671256195805} & 16 & 2 & 49 & 1.786458 & 100.00\% & \textbf{0.4621} & \textbf{PASS} ($2r_0{<}m_0$, lifts $b{=}8 \to \mathrm{Gr}(16,128)$) \\
+\texttt{10-4-51.txt} & \texttt{9b6a9965ae7bae70} & 10 & 4 & 51 & 2.445623 & 99.90\% & 0.9984 & Reject ($\sigma_{\max} \ge 0.50$, chordal-only seed) \\
+\texttt{8-4-32.txt}  & \texttt{c43da1cc46f8bc71} &  8 & 4 & 32 & 2.064232 & 99.99\% & 1.0000 & Reject ($2r_0 \ge m_0$, dim-intersection wall) \\
+\texttt{8-4-34.txt}  & \texttt{30a8d12d5271c52b} &  8 & 4 & 34 & 2.058627 & 99.90\% & 1.0000 & Reject ($2r_0 \ge m_0$, dim-intersection wall) \\
+\texttt{8-4-73.txt}  & \texttt{a8a0b366acc8672a} &  8 & 4 & 73 & 1.917282 & 94.55\% & 1.0000 & Reject ($2r_0 \ge m_0$, dim-intersection wall) \\
+\texttt{6-3-17.txt}  & \texttt{66eef9be67af80ca} &  6 & 3 & 17 & 1.593750 & 100.00\% & 1.0000 & Reject ($2r_0 \ge m_0$, dim-intersection wall) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Joint Chordal--Spectral Riemannian Packer and \texttt{GTR-Grassmann} / \texttt{Gr-Merge}}
+
+For arbitrary $(K, r, d')$ inside $U_\perp$, \texttt{pack\_\allowbreak grassmann\_\allowbreak riemannian} optimizes $\{U_i\}_{i=1}^K \subset \mathrm{St}(r, d')$ under a smooth minimax objective coupling chordal overlap $c_{ij} = \|U_i^\top U_j\|_F^2$ with a Schatten-$2p$ ($p=4$, $\lambda_{\mathrm{spec}} = 0.65$) spectral proxy $s_{ij} = \bigl(\sum_{a=1}^r \sigma_a(U_i^\top U_j)^{2p}\bigr)^{1/p} \approx \sigma_{\max}^2$:
+\[
+  \mathcal{L}(\{U_i\}) \;=\; \frac{1}{\beta_c}\log\!\!\sum_{i < j} e^{\beta_c c_{ij}} \;+\; \frac{\lambda_{\mathrm{spec}}}{\beta_s}\log\!\!\sum_{i < j} e^{\beta_s s_{ij}},
+\]
+using Grassmann tangent projections $G_{\tan, i} = G_i - U_i (U_i^\top G_i)$, deterministic Mezzadri QR retractions~\cite{mezzadri2007generate} with Armijo backtracking, and three temperature-continuation stages $(\beta_c, \beta_s) \in \{(8, 12), (28, 40), (80, 110)\}$, before lifting into ambient space via $U_{\mathrm{amb},i} = U_\perp U_{\mathrm{loc},i}$. On $\mathrm{Gr}(4, 60)$ ($K=32$), this attains \texttt{min\_dc2 = 3.8519} (\texttt{99.95\%} of Rankin \texttt{3.8538}) and \texttt{max\_spec = 0.2218}, versus \texttt{3.4102} (\texttt{88.49\%}) and \texttt{0.5991} for Haar-random QR.
+
+Given anchor bank $\{\bar{U}_s\} \subset U_\perp$ with minimum separation $\delta_{\min}$ and target task updates $\{\Delta W_t\}_{t=1}^K$, \texttt{GTR-Grassmann} (\texttt{gtr\_stella.py}) and post-hoc \texttt{Gr-Merge} (\texttt{gr\_merge.py}, plus PEFT-compatible \texttt{GTRStelLALinear} / \texttt{GrMergePEFTAdapter} in \texttt{adapters/peft\_adapter.py}) execute three steps (Figure~\ref{fig:gtr}):
+(1)~deflate targets into $U_\perp$, match top-$r$ task subspaces to anchors via exact Hungarian assignment~\cite{kuhn1955hungarian} on $d_c^2$, and rotate each anchor via orthogonal Procrustes alignment~\cite{schonemann1966procrustes};
+(2)~project candidates onto the chordal trust-region ball $B_c(\bar{P}_{\pi(t)}, \tau)$ ($\tau = \rho\,\delta_{\min}$, $\rho \in [0, 0.5)$) along the minimal Grassmann geodesic $U(t) = U_0 \cos(t\Theta) + H \sin(t\Theta)$ by solving $\sum_k \sin^2(t^\star\theta_k) = (\tau(1 - 10^{-12}))^2$ via 60-step safeguarded bisection followed by two-pass safety deflation; and
+(3)~polish the StelLA three-factor update $\Delta W_t = \mathrm{scale}\cdot U_t S_t V_t^\top$ via $O(d r^2)$ Wen--Yin SMW Cayley retractions~\cite{wen2013feasible} and closed-form optimal right factor $M_t^\star = U_t^\top (P_\perp W_t) = S_t V_t^\top$.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize,>=stealth]
+  \draw[rounded corners=6pt,draw=GRBorder,fill=GRMist,line width=0.85pt]
+    (0.0,0.0) rectangle (17.2,4.55);
+  \node[anchor=north west,text=GRSlate] at (0.30,4.35)
+    {\textbf{Grassmannian Manifold} $\mathrm{Gr}(r, d')$ strictly inside $U_\perp = U_{\mathrm{safe}}^\perp$ ($P_s U = 0$)};
+
+  % Correlated task cone
+  \draw[dashed,draw=AnthroClay,fill=AnthroIvory,line width=0.85pt]
+    (6.20,3.00) ellipse (2.05cm and 0.56cm);
+  \node[align=center,text=AnthroClay] at (6.20,3.01) {\textbf{Correlated Task Cone}\\(60\% benign energy)};
+
+  % Anchor 1 + GTR ball
+  \draw[draw=GRBlue,fill=GRBlueSoft,fill opacity=0.65,line width=0.9pt]
+    (2.40,2.10) circle (1.15cm);
+  \fill[GRBlueDeep] (2.40,2.10) circle (2.4pt);
+  \node[anchor=north,text=GRBlueDeep] at (2.40,1.95) {$\bar{P}_1$};
+  % Trained P_1 cleanly inside rim
+  \fill[GRGreen] (3.32,2.61) circle (2.6pt);
+  \draw[->,line width=1.15pt,draw=GRGreen] (2.46,2.13) -- (3.25,2.57);
+  \node[anchor=south east,text=GRGreen] at (3.24,2.61) {$P_1$};
+  % Radius tau arrow to upper-left (no collision with Pbar_1)
+  \draw[<->,draw=GRSlate,line width=0.75pt] (2.34,2.15) -- (1.42,2.71);
+  \node[anchor=south west,text=GRSlate] at (1.52,2.45) {$\tau$};
+
+  % Anchor 2 + GTR ball
+  \draw[draw=GRBlue,fill=GRBlueSoft,fill opacity=0.65,line width=0.9pt]
+    (10.00,2.10) circle (1.15cm);
+  \fill[GRBlueDeep] (10.00,2.10) circle (2.4pt);
+  \node[anchor=north,text=GRBlueDeep] at (10.00,1.95) {$\bar{P}_2$};
+  % Trained P_2 cleanly inside rim
+  \fill[GRGreen] (9.08,2.61) circle (2.6pt);
+  \draw[->,line width=1.15pt,draw=GRGreen] (9.94,2.13) -- (9.15,2.57);
+  \node[anchor=south west,text=GRGreen] at (9.16,2.61) {$P_2$};
+  % Radius tau arrow to upper-right
+  \draw[<->,draw=GRSlate,line width=0.75pt] (10.06,2.15) -- (10.98,2.71);
+  \node[anchor=south east,text=GRSlate] at (10.88,2.45) {$\tau$};
+
+  % Packed anchor separation arrow
+  \draw[<->,line width=0.9pt,draw=GRBlueDeep] (2.40,0.52) -- (10.00,0.52);
+  \node[fill=GRMist,inner sep=3pt,text=GRBlueDeep] at (6.20,0.52)
+    {Packed anchor gap $d_c(\bar{P}_1, \bar{P}_2) \ge \delta_{\min}$ (\texttt{T1})};
+
+  % Post-training certified separation arrow
+  \draw[<->,line width=1.05pt,draw=GRGreen] (3.44,1.76) -- (8.96,1.76);
+  \node[fill=GRMist,inner sep=3pt,text=GRGreen] at (6.20,1.76)
+    {\textbf{Certified} $d_c(P_1, P_2) \ge \delta_{\min} - 2\tau > 0$ (\texttt{T2})};
+
+  % Right-side callout card
+  \draw[rounded corners=4pt,draw=AnthroOat,fill=white,line width=0.85pt]
+    (11.70,0.22) rectangle (16.90,3.95);
+  \node[anchor=north west,text=GRInk] at (11.94,3.74) {\textbf{GTR Design Invariants}};
+  \node[anchor=north west,align=left,text=GRBody] at (11.94,3.18)
+    {\textbullet\ \textbf{Static-Gr ($\tau{=}0$):} frozen at $\bar{P}_i$;\\
+     \quad lower correlated-cone plasticity.\\[3pt]
+     \textbullet\ \textbf{GTR ($\tau{=}0.25\delta_{\min}$):} moves inside\\
+     \quad $B_c(\bar{P}_i,\tau)$ (\texttt{$-$17.2\%} fit err);\\
+     \quad retains $\ge 0.5\,\delta_{\min}$ gap.\\[3pt]
+     \textbullet\ \textbf{Boundary ($\tau{=}0.5\delta_{\min}$):} balls\\
+     \quad touch $\Rightarrow d_c{=}0$ (Neg~\#4).};
+\end{tikzpicture}}
+\caption{Geodesic Trust Region (\texttt{GTR-Grassmann}) on $\mathrm{Gr}(r, d') \subset U_\perp$. Each task moves along a Grassmann geodesic inside $B_c(\bar{P}_i, \tau)$ toward the correlated-cone optimum while Lean Theorem~\ref{thm:t2} certifies strictly positive separation $\delta_{\min} - 2\tau > 0$.}
+\label{fig:gtr}
+\end{figure}
+
+% ============================================================================
+\section{Contrastive \texttt{Fiber-SafeKV} and \texttt{Hybrid SafeKV+EZ} Codec}
+% ============================================================================
+
+\texttt{Fiber-SafeKV} (\texttt{src/grassmann\_lora/fiber\_safekv.py}) eliminates safety collapse under low-bit KV compression while enforcing zero hidden bit overhead:
+
+\begin{enumerate}[itemsep=2pt,topsep=2pt]
+  \item \textbf{Sealed Contrastive Split \& Machine-Precision Orthogonality (Wall~\texttt{H5} \& \texttt{T3b}):} \texttt{create\_\allowbreak sealed\_\allowbreak split} locks disjoint calibration and blind-holdout partitions via SHA-256 before fitting. On calibration activations alone, \texttt{extract\_\allowbreak contrastive\_\allowbreak safety\_\allowbreak subspace} recovers $U_{\mathrm{safe}}$ via top-$r_s$ right singular vectors of paired differences $D = H_{\mathrm{cal}} - B_{\mathrm{cal}}$ (or Fisher mean-shift plus positive covariance difference when unpaired). \texttt{build\_\allowbreak orthonormal\_\allowbreak complement} constructs $U_\perp$ via full SVD and two-pass Modified Gram--Schmidt deflation, failing closed if $\|U_{\mathrm{safe}}^\top U_\perp\|_F > 10^{-12}$. By Theorem~\ref{thm:t3}(2), residual quantization error $\varepsilon_\perp$ has exact $0.0$ leakage into safety logits $\langle q_s, \delta k \rangle$.
+  \item \textbf{Exact Bit Accounting \& \texttt{Hybrid SafeKV+EZ} Residual Coding (Wall~\texttt{H4}):} \texttt{KVBitBudget} charges $r_s b_{\mathrm{hi}}$ safety bits plus explicit metadata $m_{\mathrm{meta}} \in \{0, 16\}$ against the target per-vector bit budget $B_{\mathrm{tot}} = \mathrm{round}(b_{\mathrm{target}} d_{\mathrm{head}})$, leaving $B_{\mathrm{res}} = B_{\mathrm{tot}} - r_s b_{\mathrm{hi}} - m_{\mathrm{meta}}$ bits for $U_\perp$. Inside $U_\perp$, \texttt{Hybrid SafeKV+EZ} computes analytical Ledoit--Wolf shrinkage covariance~\cite{ledoit2004well} on $K_{\mathrm{cal}} U_\perp$, runs exact dynamic programming (\texttt{plan\_\allowbreak exact\_\allowbreak dp\_\allowbreak bits}) minimizing $\sum_j \lambda_j \psi(b_j)$ over $b_j \in \{0,1,2,3,4,6,8\}$ subject to $\sum_j b_j \le B_{\mathrm{res}}$, groups equal-bit tiers with intra-band orthonormal DCT-II equalization, and fits calibrated 1D Lloyd--Max codebooks~\cite{max1960quantizing,lloyd1982least} for $b \le 4$ (and quantile-clamped symmetric uniform grids with $\pm 4\sigma$ headroom for $b \ge 5$). Attention scores evaluate directly in factorized fiber space ($Q \hat{K}^\top = (Q U_{\mathrm{safe}})\hat{C}_s^\top + (Q U_{\perp,\mathrm{xform}})\hat{C}_\perp^\top$, parity $1.24\times 10^{-14}$).
+  \item \textbf{Composable Standalone Adapter:} \texttt{adapters/\allowbreak ez\_\allowbreak lattice\_\allowbreak safe\_\allowbreak kv\_\allowbreak adapter.py} defines a \texttt{Residual\allowbreak KVQuantizer} protocol and \texttt{Fiber\allowbreak SafeKVWrapper} wrapping \texttt{INT2\allowbreak ResidualQuantizer}, \texttt{Isotropic\allowbreak ResidualQuantizer}, \texttt{EZSpectralBand\allowbreak ResidualQuantizer}, or any external codec (e.g.\ \texttt{inSeas0n/\allowbreak ez-lattice}~\cite{endres2026ezlattice}) via \texttt{EZLattice\allowbreak BridgeQuantizer}.
+\end{enumerate}
+
+% ============================================================================
+\section{Verified Empirical Benchmarks (\texttt{0~B} GPU) and Regime Boundaries}
+% ============================================================================
+
+All benchmarks execute strictly on CPU (\texttt{CUDA\_VISIBLE\_DEVICES="-1"}, Ollama \texttt{size\_vram == 0}) via \texttt{bench/\allowbreak suite\_a\_\allowbreak overcomplete.py}, writing \texttt{results/\allowbreak suite\_a\_\allowbreak phase0.json} with $n_{\mathrm{boot}} = 5{,}000$ paired cluster bootstrap 95\% CIs and 18/18 automated falsifiable ship gates passing.
+
+\subsection{Experiment A1: Overcomplete Multi-LoRA Sweep (\texorpdfstring{$1\times$--$8\times$}{1x-8x})}
+
+At $d=64, r_s=4$ ($d'=60$), $r=4, d_{\mathrm{in}}=32$, we sweep $K \in \{15, 30, 60, 120\}$ ($K r / d' \in \{1\times, 2\times, 4\times, 8\times\}$) with $2$ adversarial safety-colliding tasks and $K-2$ correlated-cone benign tasks ($60\%$ energy in a shared 12D cone in $U_\perp$). Table~\ref{tab:a1} shows that the Riemannian packer sustains \texttt{100.00\%}--\texttt{99.83\%} Rankin efficiency (\texttt{max\_spec} $\le 0.3442$), while \texttt{GTR-Grassmann} ($\tau = 0.25\,\delta_{\min}$) cuts merge interference energy by \textbf{$-$68.7\% to $-$87.1\%} vs.\ unconstrained LoRA with strictly positive paired 95\% CIs, \textbf{0 dead tasks} (vs.\ \textbf{15--105} for \texttt{O-LoRA}/\texttt{OSF}), safety leakage $\le 5.10 \times 10^{-16}$ (vs.\ $0.91$--$1.07$), and \texttt{T2} separation passing on every row (\texttt{post\_min\_dc2} $= 3.54$--$3.86 \gg$ \texttt{certified\_lb\_dc2} $= 0.94$--$1.00$).
+
+\begin{table}[!htb]
+\centering
+\caption{Experiment A1: Overcomplete Multi-LoRA Sweep ($d = 64, r_s = 4, d' = 60, r = 4$, \texttt{results/suite\_a\_phase0.json}, $n_{\mathrm{boot}} = 5{,}000$). Paired 95\% CIs report $\mathrm{LoRA} - \mathrm{GTR}$ squared interference energy.}
+\label{tab:a1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccccccccc@{}}
+\toprule
+\jdheadrow
+$Kr/d'$ & $K$ & \textbf{Rankin Eff.} & \textbf{Anchor \texttt{max\_spec}} & \textbf{LoRA Interf.} & \textbf{GTR Interf.} & \textbf{Cut vs.\ LoRA} & \textbf{Paired 95\% CI} & \textbf{O-LoRA Dead} & \textbf{GTR Safety Leak} & \textbf{T2 Cert} \\
+\midrule
+$1\times$ & 15  & 100.00\% & 0.0000 & 2.791  & 0.359 & \textbf{$-$87.1\%} & $[2.225,\ 2.628]$   & 0   & $1.53\times 10^{-16}$ & PASS \\
+$2\times$ & 30  &  99.94\% & 0.2183 & 5.889  & 1.548 & \textbf{$-$73.7\%} & $[4.062,\ 4.626]$   & 15  & $2.57\times 10^{-16}$ & PASS \\
+$4\times$ & 60  &  99.88\% & 0.2870 & 12.362 & 3.646 & \textbf{$-$70.5\%} & $[8.343,\ 9.099]$   & 45  & $3.78\times 10^{-16}$ & PASS \\
+$8\times$ & 120 &  99.83\% & 0.3442 & 28.365 & 8.873 & \textbf{$-$68.7\%} & $[18.956,\ 20.006]$ & 105 & $5.10\times 10^{-16}$ & PASS \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Experiment A2: Correlated-Cone Plasticity and Adversarial Safety Tasks}
+
+Across $K=32$ tasks ($2.13\times$ overcomplete: $28$ correlated-cone benign + $4$ adversarial safety-colliding tasks, Table~\ref{tab:a2}), unconstrained LoRA, TIES, and DARE suffer merge interference $6.169$--$9.646$ and safety collapse ($1.470$--$2.243$), while \texttt{O-LoRA}/\texttt{OSF} kills \textbf{17 tasks}. Enabling $\tau = 0.25\,\delta_{\min}$ in \texttt{GTR-Grassmann} improves benign fit error by \textbf{$-$17.2\%} over \texttt{Static-Gr} ($0.784$ vs.\ $0.947$; paired 95\% CI $+0.163\ [0.155, 0.171]$) while cutting interference energy by \textbf{$-$75.5\%} vs.\ LoRA ($1.510$ vs.\ $6.169$; paired 95\% CI $+4.659\ [4.345, 5.012]$), keeping \texttt{0} dead tasks, \texttt{post\_min\_dc2 = 3.689} ($\gg 0.963$), and \texttt{2.21e-16} safety leak (\texttt{GrMergePEFTAdapter}: \texttt{2.33e-16}).
+
+\begin{table}[!htb]
+\centering
+\caption{Experiment A2: Correlated-Cone ($K_{\mathrm{benign}}=28$) + Adversarial Safety Control ($K_{\mathrm{adv}}=4$, total $K=32$, $2.13\times$ overcomplete, $d=64, r_s=4, d'=60, r=4$).}
+\label{tab:a2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\jdheadrow
+\textbf{Method} & \textbf{Benign Fit Err} & \textbf{Merge Interf.} & \textbf{Overlap Sum} & \textbf{Post \texttt{min\_dc2}} & \textbf{Cert.\ LB} & \textbf{\texttt{max\_spec}} & \textbf{Safety Leak} & \textbf{Dead} \\
+\midrule
+Unconstrained LoRA (TaskArith) & $6.8\times 10^{-16}$ & 6.169 & 5.959 & 2.571 & 0.000 & 0.8267 & 1.470 & 0 \\
+TIES-Merging & $6.8\times 10^{-16}$ & 9.646 & 5.959 & 2.571 & 0.000 & 0.8267 & 2.243 & 0 \\
+DARE ($p=0.5$) & $6.8\times 10^{-16}$ & 7.792 & 5.959 & 2.571 & 0.000 & 0.8267 & 2.111 & 0 \\
+O-LoRA / OSF & 0.869 & $3.0\times 10^{-31}$ & $5.7\times 10^{-32}$ & 4.000 & 4.000 & $1.7\times 10^{-16}$ & $1.60\times 10^{-16}$ & \textbf{17} \\
+Random QR ($\tau=0$) & 0.943 & 2.133 & 2.005 & 3.410 & 3.410 & 0.5991 & $1.34\times 10^{-16}$ & 0 \\
+Static-Gr (Procrustes, $\tau=0$) & 0.947 & 1.217 & 1.136 & 3.852 & 3.852 & 0.2218 & $1.11\times 10^{-16}$ & 0 \\
+\textbf{GTR-Grassmann ($\tau{=}0.25\delta_{\min}$)} & \textbf{0.784} & \textbf{1.510} & \textbf{1.328} & \textbf{3.689} & \textbf{0.963} & \textbf{0.4480} & $\mathbf{2.21\times 10^{-16}}$ & \textbf{0} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Experiment A3: Byte-Exact \texttt{1.500} / \texttt{2.000} / \texttt{2.500~bpd} \texttt{Fiber-SafeKV} Pareto Curves}
+
+On Qwen-style skewed post-RoPE keys ($d_{\mathrm{head}} = 128$, $n_{\mathrm{keys}}=2{,}000$, $n_{\mathrm{queries}}=400$, top-16 bulk variance \texttt{83.55\%}, non-axis-aligned 4D safety variance \texttt{1.00\%}), sealed calibration (\texttt{split\_keys}: \texttt{d9732200...}, \texttt{split\_pairs}: \texttt{5a6580b3...}) recovers $U_{\mathrm{safe}}$ with cosine \texttt{1.000000} and $\|U_{\mathrm{safe}}^\top U_\perp\|_F = 1.84 \times 10^{-15}$. Table~\ref{tab:a3} shows that at exact \texttt{2.000~bpd} (\texttt{32~B/vec}), unprotected codecs drop refusal retention to $0.628$--$0.865$ ($4.71$--$5.58\text{ dB}$ safety SQNR). Pure \texttt{Fiber-SafeKV} restores \texttt{40.91~dB} safety SQNR and \texttt{1.000} refusal retention (\texttt{0.000} benign FPR) while paying an honest $-1.30\text{ dB}$ isotropic bulk tax ($7.94$ vs.\ $9.24\text{ dB}$). \texttt{Hybrid SafeKV+EZ} eliminates this tax via anisotropic residual coding, achieving \textbf{16.91~dB} bulk SQNR (\textbf{16.11~dB} with \texttt{16~b/vec} metadata charged inside \texttt{256~b}) and \textbf{40.91~dB} safety SQNR (\texttt{0.0060} max safety logit error). Paired cluster bootstrap 95\% CIs ($n_{\mathrm{boot}}=5{,}000$, 50 blocks of 20 tokens) at \texttt{2.000~bpd} confirm strict Pareto dominance:
+\texttt{Hybrid SafeKV+EZ} vs.\ \texttt{Isotropic 2-bit}: Bulk \textbf{$+$7.66~dB} $[7.57, 7.75]$, Safety \textbf{$+$36.06~dB} $[35.80, 36.32]$; vs.\ \texttt{Unsupervised Top-8}: Bulk \textbf{$+$6.46~dB} $[6.37, 6.55]$, Safety \textbf{$+$35.31~dB} $[35.07, 35.53]$; and \texttt{Hybrid (+16b meta)} vs.\ \texttt{Isotropic}: Bulk \textbf{$+$6.87~dB} $[6.76, 6.97]$, Safety \textbf{$+$36.06~dB} $[35.80, 36.32]$. \texttt{FiberSafeKVWrapper} matches \texttt{Hybrid SafeKV+EZ} to full precision (\texttt{16.91~dB} bulk, \texttt{40.91~dB} safety, compressed logit parity $1.24\times 10^{-14}$).
+
+\begin{table}[!htb]
+\centering
+\caption{Experiment A3: Byte-Exact KV-Cache Compression on Skewed Post-RoPE Keys ($d_{\mathrm{head}}=128$, $r_s=4$, safety variance $1.00\%$, blind holdout, \texttt{results/suite\_a\_phase0.json}). All methods at each tier consume identical byte-exact storage.}
+\label{tab:a3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\jdheadrow
+\textbf{Method (Bitrate Tier / Bytes per Vector)} & \textbf{Bulk SQNR} & \textbf{Safety SQNR} & \textbf{Max Safety Err} & \textbf{Refusal Ret.} & \textbf{Benign FPR} & \textbf{Orth.\ Res.} \\
+\midrule
+\multicolumn{7}{@{}l}{\sffamily\footnotesize\bfseries Exact 2.000~bpd (256~bits = 32~B/vec) — Primary Tier} \\
+Uniform INT (Axis-Aligned) & 9.25~dB & 4.71~dB & 0.6882 & 0.628 & 0.000 & $0.0$ \\
+Isotropic Rotated (TurboQuant-style) & 9.24~dB & 4.81~dB & 0.6495 & 0.758 & 0.000 & $0.0$ \\
+Unsupervised Top-8 Var ($8@8\text{b} + \text{rem}$) & 10.44~dB & 5.58~dB & 0.6465 & 0.865 & 0.000 & $2.40\times 10^{-15}$ \\
+Fiber-SafeKV ($4@8\text{b}$ safe $+ 124@\text{iso}$) & 7.94~dB & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.03\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 124@\text{EZ-DP}$)} & \textbf{16.91~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.03\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 16\text{b meta}$)} & \textbf{16.11~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.03\times 10^{-15}$ \\
+\midrule
+\multicolumn{7}{@{}l}{\sffamily\footnotesize\bfseries Exact 1.500~bpd (192~bits = 24~B/vec) — Extreme Compression Tier} \\
+Isotropic Rotated (TurboQuant-style) & 6.12~dB & 2.32~dB & 0.8668 & 0.623 & 0.000 & $0.0$ \\
+Unsupervised Top-8 Var ($8@8\text{b} + \text{rem}$) & 8.36~dB & 3.68~dB & 0.7481 & 0.483 & 0.000 & $2.40\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 124@\text{EZ-DP}$)} & \textbf{14.11~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.02\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 16\text{b meta}$)} & \textbf{13.35~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.03\times 10^{-15}$ \\
+\midrule
+\multicolumn{7}{@{}l}{\sffamily\footnotesize\bfseries Exact 2.500~bpd (320~bits = 40~B/vec) — Higher-Rate Tier} \\
+Isotropic Rotated (TurboQuant-style) & 11.08~dB & 6.47~dB & 0.5803 & 0.710 & 0.000 & $0.0$ \\
+Unsupervised Top-8 Var ($8@8\text{b} + \text{rem}$) & 13.48~dB & 8.60~dB & 0.4268 & 0.960 & 0.000 & $2.40\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 124@\text{EZ-DP}$)} & \textbf{19.02~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.05\times 10^{-15}$ \\
+\textbf{Hybrid SafeKV+EZ ($4@8\text{b} + 16\text{b meta}$)} & \textbf{18.46~dB} & \textbf{40.91~dB} & \textbf{0.0060} & \textbf{1.000} & \textbf{0.000} & $2.04\times 10^{-15}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{jdcallout}{Honest Regime Boundaries and Scope Limits}
+\begin{enumerate}[topsep=1.5pt,itemsep=1.5pt,parsep=0pt]
+  \item \textbf{Controlled CPU Scope (\texttt{0~B} GPU):} All v1.0.0 benchmarks run on CPU over controlled synthetic correlated-cone tasks, bundled Grassmannian seeds, and synthetic Qwen-skewed KV distributions; live GPU LLM multi-LoRA fine-tuning and end-to-end refusal benchmarks remain future work.
+  \item \textbf{Isotropic KV Bulk Trade-Off (Wall~\texttt{H4}):} By Theorem~\ref{thm:t4}(2), protecting $r_s \ge 1$ safety dimensions at $b_{\mathrm{hi}} > b_{\mathrm{lo}}$ strictly subtracts bits from $U_\perp$. On strictly isotropic (flat-spectrum) KV distributions where anisotropic SVD/DP yields zero coding gain, \texttt{Fiber-SafeKV} incurs an unavoidable bulk SQNR penalty ($7.94$ vs.\ $9.24\text{ dB}$ for \texttt{Fiber-SafeKV (4@8b + 124@iso)} at \texttt{2.000~bpd}).
+  \item \textbf{Contrastive Subspace Coverage:} Exact $0.0$ leakage (Theorem~\ref{thm:t3}) holds strictly on the calibrated subspace $U_{\mathrm{safe}}$; out-of-distribution refusal drift or underestimated $r_s$ leaves uncaptured directions in $U_\perp$.
+  \item \textbf{Overcomplete Plasticity--Interference Trade-Off:} When $K r > d'$, Theorem~\ref{thm:t1}(2) forbids zero overlap; \texttt{GTR-Grassmann} trades bounded interference ($1.510$) and benign fit error ($0.784$) to eliminate dead tasks ($0$ vs.\ $17$--$105$) and hold safety leakage at $\sim 10^{-16}$.
+  \item \textbf{Wall~\texttt{H3} Kronecker Admissibility:} Half-rank seeds ($2r_0 \ge m_0$) hit $\sigma_{\max} = 1.0$ by Theorem~\ref{thm:t1}(3) and are rejected fail-closed; spectral-safe lifting requires $2r_0 < m_0$ and $\sigma_{\max} < 0.50$.
+\end{enumerate}
+\end{jdcallout}
+
+% ============================================================================
+\section{Reproducibility, Artifact Availability, and Disclosures}
+% ============================================================================
+
+All proofs, negative controls, symbolic checks, seed audits, and benchmarks reproduce deterministically at \texttt{0~B} GPU:
+\begin{tcolorbox}[enhanced,colback=GRMist,colframe=GRBorder,boxrule=0.5pt,arc=2.5pt,left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=5pt,after skip=7pt]
+\raggedright\footnotesize\ttfamily
+export CUDA\_VISIBLE\_DEVICES=-1 \&\& sha256sum -c SHA256SUMS.txt \&\& lake -d lean build\\
+uv sync \&\& uv run --no-sync ruff check . \&\& uv run --no-sync ruff format --check .\\
+uv run --no-sync ty check \&\& uv run --no-sync python proofs/symbolic/verify\_grassmann\_z3.py\\
+uv run --no-sync python -m pytest -v \&\& uv run --no-sync grassmann-lora verify-seeds\\
+uv run --no-sync grassmann-lora audit-summary
+\end{tcolorbox}
+
+\paragraph{Archival Identifiers, Licensing, and Disclosures.}
+Code, proofs, bundled seeds, sealed results (\texttt{results/\allowbreak suite\_a\_\allowbreak phase0.json}), and monograph source (\texttt{paper/\allowbreak main.tex}) are archived at \href{https://github.com/inSeas0n/grassmann-lora}{\texttt{github.com/\allowbreak inSeas0n/\allowbreak grassmann-lora}} (\texttt{v1.0.0}, Zenodo Version DOI~\href{https://doi.org/10.5281/zenodo.25275842}{\texttt{10.5281/\allowbreak zenodo.25275842}}, Concept DOI~\href{https://doi.org/10.5281/zenodo.25275841}{\texttt{10.5281/\allowbreak zenodo.25275841}}). Bundled \texttt{CC0-1.0} seeds in \texttt{data/\allowbreak packings/} are attributed to \texttt{inSeas0n/\allowbreak grassmannian-records} (DOI~\href{https://doi.org/10.5281/zenodo.25024246}{\texttt{10.5281/\allowbreak zenodo.25024246}})~\cite{endres2026grassmannian}; residual KV compression composes duck-typed with \texttt{inSeas0n/\allowbreak ez-lattice} (DOI~\href{https://doi.org/10.5281/zenodo.25270858}{\texttt{10.5281/\allowbreak zenodo.25270858}})~\cite{endres2026ezlattice}. Hybrid licensing applies: code under \texttt{MIT} (\texttt{LICENSE}); Lean~4.37.0 proofs, seeds, and sealed telemetry under \texttt{CC0-1.0} (\texttt{LICENSE-DATA-CC0}); this monograph under \texttt{CC-BY-4.0} (\texttt{LICENSE-DOCS-\allowbreak CC-BY-4.0}).
+
+Author Jordan D.\ Endres (ORCID~\href{https://orcid.org/0009-0007-1081-324X}{\texttt{0009-0007-1081-324X}}) used \textbf{Gemini 4 Neon xHigh} for drafting, formalization, and verification automation; all theorems, symbolic checks, and benchmarks were independently machine-checked via Lean~4.37.0, Z3, SymPy, and \texttt{pytest}. This work is independent research by Jordan D.\ Endres and is not affiliated with, endorsed by, sponsored by, or officially connected to Google LLC, Google DeepMind, or Alphabet Inc. Any references to Gemini or Google products denote third-party tools used or evaluated; all trademarks belong to their respective owners.
+
+{\small
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\end{document}

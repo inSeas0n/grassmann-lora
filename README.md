@@ -23,7 +23,7 @@
 
 **`GTR-Grassmann` + `Gr-Merge` + Byte-Exact `2.000 bpd` `Fiber-SafeKV` / `Hybrid SafeKV+EZ` + Pure-`Init` Lean 4.37.0 (`112` Theorems, Zero `Classical.choice`) + `23/23` Z3/SymPy (Strictly `0 B` GPU)**
 
-Author: **Jordan D. Endres** (`Independent Researcher`, ORCID [0009-0007-1081-324X](https://orcid.org/0009-0007-1081-324X), [jordanendres.com](https://jordanendres.com))
+Author: **Jordan D. Endres** (`Independent Researcher`, ORCID [0009-0007-1081-324X](https://orcid.org/0009-0007-1081-324X), [jordanendres.com](https://jordanendres.com)) · Preprint: **[grassmann-lora-v1.0.0.pdf](https://github.com/inSeas0n/grassmann-lora/releases/download/v1.0.0/grassmann-lora-v1.0.0.pdf)** ([`paper/main.tex`](paper/main.tex), [CC-BY-4.0](LICENSE-DOCS-CC-BY-4.0))
 
 > **Affiliation Disclaimer:** This work is independent research by Jordan D. Endres and is not affiliated with, endorsed by, sponsored by, or officially connected to Google LLC, Google DeepMind, or Alphabet Inc. Any references to Gemini or Google products denote third-party tools used or evaluated; all trademarks belong to their respective owners.
 
@@ -114,6 +114,6 @@ uv run --no-sync python -m pytest -v
 
 ## License, AI Disclosure & Citation
 
-- **Hybrid Licensing:** Code (`src/`, `bench/`, `scripts/`, `proofs/`, `tests/`) is licensed under the **[MIT License](LICENSE)**; formal Lean 4.37.0 proofs (`lean/`), bundled Grassmannian seed packings (`data/packings/`, sourced from `inSeas0n/grassmannian-records` DOI `10.5281/zenodo.25024246`), and sealed benchmark outputs (`results/`) are dedicated to the public domain under **[CC0 1.0 Universal](LICENSE-DATA-CC0)**.
+- **Hybrid Licensing:** Code (`src/`, `bench/`, `scripts/`, `proofs/`, `tests/`) is licensed under the **[MIT License](LICENSE)**; formal Lean 4.37.0 proofs (`lean/`), bundled Grassmannian seed packings (`data/packings/`, from `inSeas0n/grassmannian-records` DOI `10.5281/zenodo.25024246`), and sealed outputs (`results/`) are dedicated to the public domain under **[CC0 1.0 Universal](LICENSE-DATA-CC0)**; the technical monograph (`paper/`) is licensed under **[CC BY 4.0](LICENSE-DOCS-CC-BY-4.0)**.
 - **AI Assistance Disclosure:** Author Jordan D. Endres used **Gemini 4 Neon xHigh** for drafting, formalization, and verification automation; all theorems, Z3/SymPy proofs, and benchmark artifacts were independently machine-checked via Lean 4.37.0, Z3, SymPy, and pytest.
 - **Citation:** See [`CITATION.cff`](CITATION.cff) and [`codemeta.json`](codemeta.json).

@@ -3,9 +3,12 @@
 \usepackage[nature]{jdendres-report}
 \usepackage{tikz}
 
-\jdCategory{TECHNICAL MONOGRAPH}
+\jdCategory{TECHNICAL MONOGRAPH $\cdot$ SUBSPACE PACKING \& SAFETY}
 \jdVersion{v1.0.0}
 \jdDate{December 16, 2026}
+\jdVerify{112 Lean~4.37.0 Thms $\cdot$ 23 Z3/SymPy}
+\jdLicense{MIT / CC0-1.0 / CC-BY-4.0}
+\jdMetric{0 Dead Tasks $\cdot$ 40.91 dB Safety SQNR}
 \jdRunningTitle{Grassmann-LoRA: Overcomplete Grassmannian Packing \& Contrastive Fiber-SafeKV}
 \jdRepo{https://github.com/inSeas0n/grassmann-lora}{github.com/inSeas0n/grassmann-lora}
 \jdDoi{https://doi.org/10.5281/zenodo.25275842}{10.5281/zenodo.25275842}
@@ -19,7 +22,7 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\naturefullwidth]{assets/fig1_grassmann_hybrid.pdf}
-  \caption{\textbf{Orthogonal safety-fiber isolation, overcomplete multi-LoRA interference suppression, and byte-exact KV safety SQNR.} \textbf{a}, Cutaway frosted borosilicate ambient sphere ($\mathbb{R}^d$) bisected by the luminous $U_{\mathrm{safe}} \perp U_\perp$ barrier plane shielding the protected safety-fiber core from non-overlapping ceramic Grassmannian trust-region cones $B_c(\bar{P}_i, \tau)$. \textbf{b}, Experiment~A1 merge interference energy across $1\times$--$8\times$ overcompleteness comparing unconstrained LoRA against \texttt{GTR-Grassmann} ($-68.7\%$ to $-87.1\%$ reduction, 0 dead tasks vs.\ 15--105 for O-LoRA/OSF). \textbf{c}, Experiment~A3 exact \texttt{2.000~bpd} (32~B/vec) safety subspace SQNR comparing \texttt{Hybrid SafeKV+EZ} (40.91~dB) against unprotected 2-bit codecs (4.71--5.58~dB).}
+  \jdcaptiontwo{Orthogonal safety-fiber isolation, overcomplete multi-LoRA interference suppression, and byte-exact KV safety SQNR.}{\textbf{a}, Nano Banana~3 cutaway ambient sphere ($\mathbb{R}^d$) bisected by the $U_{\mathrm{safe}} \perp U_\perp$ barrier flowing left-to-right into the three-stage architecture (sealed safety fiber split, overcomplete \texttt{GTR-Grassmann} geodesic cones, and byte-exact \texttt{Hybrid Fiber-SafeKV}). \textbf{b}, Experiment~A1 merge interference energy across $1\times$--$8\times$ overcompleteness comparing unconstrained LoRA against \texttt{GTR-Grassmann} ($-68.7\%$ to $-87.1\%$ reduction, 0 dead tasks vs.\ 15--105 for O-LoRA/OSF). \textbf{c}, Experiment~A3 exact \texttt{2.000~bpd} (32~B/vec) safety subspace SQNR comparing \texttt{Hybrid SafeKV+EZ} (40.91~dB) against unprotected 2-bit codecs (4.71--5.58~dB).}
   \label{fig:grassmann_hero}
 \end{figure*}
 
@@ -48,13 +51,13 @@ Low-Rank Adaptation (LoRA)~\cite{hu2022lora} represents task updates as $\Delta 
     {Sealed split (Wall \texttt{H5})\\Contrastive SVD + 2-pass MGS\\$\|U_{\mathrm{safe}}^\top U_\perp\|_F \le 10^{-12}$};
 
   % Split arrows
-  \draw[->,line width=0.95pt,draw=AnthroClay] (3.75,3.20) -- (4.55,4.45);
+  \draw[->,line width=0.95pt,draw=AGVioletInk] (3.75,3.20) -- (4.55,4.45);
   \draw[->,line width=0.95pt,draw=GRBlue] (3.75,2.25) -- (4.55,1.65);
 
   % Top-middle box: Protected Safety Fiber
-  \draw[rounded corners=4pt,draw=AnthroClay,fill=AnthroIvory,line width=0.9pt]
+  \draw[rounded corners=4pt,draw=AGViolet,fill=AGVioletSoft,line width=0.9pt]
     (4.55,3.55) rectangle (13.60,5.45);
-  \node[anchor=north west,text=AnthroClay] at (4.78,5.26)
+  \node[anchor=north west,text=AGVioletInk] at (4.78,5.26)
     {\textbf{Protected Safety Fiber} $U_{\mathrm{safe}}$ ($\dim r_s$, e.g.\ $4$)};
   \node[anchor=north west,align=left,text=GRBody] at (4.78,4.68)
     {\textbullet\ \textbf{Multi-LoRA (\texttt{T3a}):} $P_s U_t = 0 \;\Rightarrow\; P_s \Delta W_{\mathrm{merged}} = 0$ identically\\
@@ -99,7 +102,7 @@ Low-Rank Adaptation (LoRA)~\cite{hu2022lora} represents task updates as $\Delta 
      \texttt{0} dead tasks (vs.\ \texttt{105} O-LoRA/OSF)\\
      Safety leak $\le 5.1\times 10^{-16}$ (\texttt{T3a})};
 \end{tikzpicture}}
-\caption{Unified Grassmann-LoRA fiber architecture. A sealed orthogonal split $\mathbb{R}^d = U_{\mathrm{safe}} \oplus U_\perp$ isolates overcomplete multi-LoRA adaptation in $\mathrm{Gr}(r, d')$ (\texttt{T1}--\texttt{T3}) and shields low-variance safety directions inside a byte-exact \texttt{2.000~bpd} KV codec (\texttt{T3}--\texttt{T4}).}
+\jdcaptiontwo{Unified Grassmann-LoRA fiber architecture.}{A sealed orthogonal split $\mathbb{R}^d = U_{\mathrm{safe}} \oplus U_\perp$ isolates overcomplete multi-LoRA adaptation in $\mathrm{Gr}(r, d')$ (\texttt{T1}--\texttt{T3}) and shields low-variance safety directions inside a byte-exact \texttt{2.000~bpd} KV codec (\texttt{T3}--\texttt{T4}).}
 \label{fig:arch}
 \end{figure*}
 
@@ -253,9 +256,9 @@ Given anchor bank $\{\bar{U}_s\} \subset U_\perp$ with minimum separation $\delt
     {\textbf{Grassmannian Manifold} $\mathrm{Gr}(r, d')$ strictly inside $U_\perp = U_{\mathrm{safe}}^\perp$ ($P_s U = 0$)};
 
   % Correlated task cone
-  \draw[dashed,draw=AnthroClay,fill=AnthroIvory,line width=0.85pt]
+  \draw[dashed,draw=AGGoldInk,fill=AGGoldSoft,line width=0.85pt]
     (6.20,3.00) ellipse (2.05cm and 0.56cm);
-  \node[align=center,text=AnthroClay] at (6.20,3.01) {\textbf{Correlated Task Cone}\\(60\% benign energy)};
+  \node[align=center,text=AGGoldInk] at (6.20,3.01) {\textbf{Correlated Task Cone}\\(60\% benign energy)};
 
   % Anchor 1 + GTR ball
   \draw[draw=GRBlue,fill=GRBlueSoft,fill opacity=0.65,line width=0.9pt]
@@ -294,7 +297,7 @@ Given anchor bank $\{\bar{U}_s\} \subset U_\perp$ with minimum separation $\delt
     {\textbf{Certified} $d_c(P_1, P_2) \ge \delta_{\min} - 2\tau > 0$ (\texttt{T2})};
 
   % Right-side callout card
-  \draw[rounded corners=4pt,draw=AnthroOat,fill=white,line width=0.85pt]
+  \draw[rounded corners=4pt,draw=GRBorder,fill=white,line width=0.85pt]
     (11.70,0.22) rectangle (16.90,3.95);
   \node[anchor=north west,text=GRInk] at (11.94,3.74) {\textbf{GTR Design Invariants}};
   \node[anchor=north west,align=left,text=GRBody] at (11.94,3.18)
@@ -306,7 +309,7 @@ Given anchor bank $\{\bar{U}_s\} \subset U_\perp$ with minimum separation $\delt
      \textbullet\ \textbf{Boundary ($\tau{=}0.5\delta_{\min}$):} balls\\
      \quad touch $\Rightarrow d_c{=}0$ (Neg~\#4).};
 \end{tikzpicture}}
-\caption{Geodesic Trust Region (\texttt{GTR-Grassmann}) on $\mathrm{Gr}(r, d') \subset U_\perp$. Each task moves along a Grassmann geodesic inside $B_c(\bar{P}_i, \tau)$ toward the correlated-cone optimum while Lean Theorem~\ref{thm:t2} certifies strictly positive separation $\delta_{\min} - 2\tau > 0$.}
+\jdcaptiontwo{Geodesic Trust Region (\texttt{GTR-Grassmann}) on $\mathrm{Gr}(r, d') \subset U_\perp$.}{Each task moves along a Grassmann geodesic inside $B_c(\bar{P}_i, \tau)$ toward the correlated-cone optimum while Lean Theorem~\ref{thm:t2} certifies strictly positive separation $\delta_{\min} - 2\tau > 0$.}
 \label{fig:gtr}
 \end{figure*}
 
@@ -383,7 +386,7 @@ On Qwen-style skewed post-RoPE keys ($d_{\mathrm{head}} = 128$, $n_{\mathrm{keys
 \begin{figure}[t]
   \centering
   \includegraphics[width=\naturecolwidth]{assets/fig2_grassmann_safekv.pdf}
-  \caption{\textbf{Byte-exact bulk SQNR scaling across \texttt{1.500}, \texttt{2.000}, and \texttt{2.500~bpd} (Experiment~A3).} \textbf{a}, \texttt{Hybrid SafeKV+EZ} (solid emerald) and its metadata-charged variant (dashed azure) dominate unsupervised top-8 variance and isotropic baselines by $+6.46$ to $+7.66$~dB bulk SQNR while holding 40.91~dB safety SQNR and 1.000 refusal retention.}
+  \jdsinglecaption{Byte-exact bulk SQNR scaling across \texttt{1.500}, \texttt{2.000}, and \texttt{2.500~bpd} (Experiment~A3).}{\textbf{a}, \texttt{Hybrid SafeKV+EZ} (solid emerald) and its metadata-charged variant (dashed azure) dominate unsupervised top-8 variance and isotropic baselines by $+6.46$ to $+7.66$~dB bulk SQNR while holding 40.91~dB safety SQNR and 1.000 refusal retention.}
   \label{fig:grassmann_safekv}
 \end{figure}
 
@@ -431,7 +434,14 @@ Unsupervised Top-8 Var ($8@8\text{b} + \text{rem}$) & 13.48~dB & 8.60~dB & 0.426
 \end{jdcallout}
 
 \begin{naturemethods}
-\paragraph{Deterministic CPU reproduction (\texttt{0~B} GPU).}
+\begin{jdreportingcard}
+  \jdreportrow{Execution}{Strict CPU-only (\texttt{0~B} GPU, \texttt{CUDA\_VISIBLE\_DEVICES=-1}), deterministic SHA-256 seeds.}
+  \jdreportrow{Lean~4.37.0}{112 public Pure-\texttt{Init} theorems (0 \texttt{Classical.choice}, 27 \texttt{\#print axioms}) + 8/8 neg. controls.}
+  \jdreportrow{Symbolic QA}{23/23 SymPy/Z3 checks (5 exact residuals, 6 \texttt{QF\_NRA} proofs, 5 sharp \texttt{sat} counterexamples).}
+  \jdreportrow{Statistics}{$n_{\mathrm{boot}}{=}5{,}000$ paired cluster bootstrap 95\% CIs on blind holdout splits.}
+\end{jdreportingcard}
+
+\methodssub{Deterministic CPU reproduction (\texttt{0~B} GPU)}
 All proofs, negative controls, symbolic checks, seed audits, and benchmarks reproduce deterministically via:
 \begin{tcolorbox}[enhanced,colback=GRMist,colframe=GRBorder,boxrule=0.45pt,arc=2pt,left=7pt,right=7pt,top=4.5pt,bottom=4.5pt,before skip=4pt,after skip=5pt]
 \raggedright\fontsize{6.8}{9.0}\selectfont\ttfamily

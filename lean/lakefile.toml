@@ -1,0 +1,20 @@
+name = "GrassmannLoraProofs"
+version = "0.1.0"
+defaultTargets = [
+  "KroneckerGrassmannLift",
+  "GeodesicTrustRegion",
+  "FiberedSafetyNullspace",
+  "CayleyAndByteAccounting",
+]
+
+[[lean_lib]]
+name = "KroneckerGrassmannLift"
+
+[[lean_lib]]
+name = "GeodesicTrustRegion"
+
+[[lean_lib]]
+name = "FiberedSafetyNullspace"
+
+[[lean_lib]]
+name = "CayleyAndByteAccounting"

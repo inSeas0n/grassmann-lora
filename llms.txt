@@ -1,0 +1,14 @@
+# Grassmann-LoRA (`inSeas0n/grassmann-lora`, v1.0.0)
+> Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning & Byte-Exact `2.000 bpd` Contrastive `Fiber-SafeKV` Protection (Pure-`Init` Lean 4.37.0 + Z3 + SymPy, Strictly `0 B` GPU). Independent research by Jordan D. Endres (ORCID `0009-0007-1081-324X`, https://jordanendres.com); not affiliated with or endorsed by Google LLC or Google DeepMind.
+
+## Core Entrypoints
+- [README.md](README.md): Quickstart, `grassmann-lora` CLI, Lean 4.37.0 proof tower summary, and sealed CPU benchmarks.
+- [src/grassmann_lora/cli.py](src/grassmann_lora/cli.py) & [src/grassmann_lora/packers.py](src/grassmann_lora/packers.py): Overcomplete Grassmannian Riemannian packer, Wall-H3 Kronecker lift, and CLI (`verify-seeds|pack-demo|safekv-demo|audit-summary`).
+- [src/grassmann_lora/fiber_safekv.py](src/grassmann_lora/fiber_safekv.py) & [src/grassmann_lora/adapters/](src/grassmann_lora/adapters/): Byte-exact `2.000 bpd` `Fiber-SafeKV` / `Hybrid SafeKV+EZ` codec and standalone PEFT / EZ-Lattice adapters.
+- [lean/](lean/) & [proofs/symbolic/verify_grassmann_z3.py](proofs/symbolic/verify_grassmann_z3.py): `112` Pure-`Init` Lean 4.37.0 theorems (`27` `#print axioms` strictly `<= {propext, Quot.sound}`, `0` `Classical.choice`), `8/8` failing `lean/neg/*.lean` controls, and `23/23` SymPy/Z3 `QF_NRA` checks.
+- [data/packings/](data/packings/): `6` bundled `CC0-1.0` seed packings from `inSeas0n/grassmannian-records` (DOI `10.5281/zenodo.25024246`).
+
+## Reproducible Verification (`0 B` GPU)
+- `lake -d lean build`
+- `uv sync && uv run --no-sync ruff check . && uv run --no-sync ty check && uv run --no-sync python -m pytest -v`
+- `uv run --no-sync grassmann-lora verify-seeds && uv run --no-sync grassmann-lora audit-summary`

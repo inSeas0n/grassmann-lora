@@ -1,0 +1,40 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Grassmann-LoRA",
+  "version": "1.0.0",
+  "datePublished": "2026-12-16",
+  "dateModified": "2026-12-16",
+  "description": "Overcomplete Grassmannian subspace packing for multi-LoRA continual learning and byte-exact 2.000 bpd contrastive Fiber-SafeKV protection (Pure-Init Lean 4.37.0 + Z3 + SymPy, strictly 0 B GPU).",
+  "codeRepository": "https://github.com/inSeas0n/grassmann-lora",
+  "url": "https://jordanendres.com",
+  "license": [
+    "https://spdx.org/licenses/MIT",
+    "https://spdx.org/licenses/CC0-1.0"
+  ],
+  "programmingLanguage": [
+    "Python",
+    "Lean 4"
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "@id": "https://orcid.org/0009-0007-1081-324X",
+      "givenName": "Jordan D.",
+      "familyName": "Endres",
+      "email": "jdendres93@gmail.com"
+    }
+  ],
+  "keywords": [
+    "grassmannian",
+    "lora",
+    "continual-learning",
+    "model-merging",
+    "kv-cache-quantization",
+    "ai-safety",
+    "subspace-packing",
+    "lean4",
+    "z3",
+    "formal-verification"
+  ]
+}

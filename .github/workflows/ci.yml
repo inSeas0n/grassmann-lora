@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-all-cpu:
+    runs-on: ubuntu-latest
+    env:
+      CUDA_VISIBLE_DEVICES: "-1"
+      GRASSMANN_LEAN_TIMEOUT: "240"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify LF Endings & SHA256SUMS.txt
+        run: |
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Setup Lean 4.37.0 (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Setup uv & Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+
+      - name: Verify Lean 4.37.0 Pure-Init Proof Tower (112 Theorems)
+        run: |
+          lake -d lean build
+
+      - name: Verify Python, Z3/SymPy 23/23, 8/8 Lean Neg Controls, Seeds & CLI
+        run: |
+          uv sync
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check .
+          uv run --no-sync ty check
+          uv run --no-sync python proofs/symbolic/verify_grassmann_z3.py
+          uv run --no-sync python -m pytest -v
+          uv run --no-sync grassmann-lora verify-seeds
+          uv run --no-sync grassmann-lora pack-demo --k 12 --r 4 --d 32 --r-s 4
+          uv run --no-sync grassmann-lora safekv-demo
+          uv run --no-sync grassmann-lora audit-summary

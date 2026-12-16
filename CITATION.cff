@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use Grassmann-LoRA or its Lean 4.37.0 proofs/certificates, please cite this work."
+title: "Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning & Contrastive Fibered Safety-Subspace KV Protection"
+version: "1.0.0"
+date-released: "2026-12-16"
+type: software
+authors:
+  - family-names: "Endres"
+    given-names: "Jordan D."
+    orcid: "https://orcid.org/0009-0007-1081-324X"
+    email: "jdendres93@gmail.com"
+url: "https://jordanendres.com"
+repository-code: "https://github.com/inSeas0n/grassmann-lora"
+license:
+  - MIT
+  - CC0-1.0
+keywords:
+  - grassmannian
+  - lora
+  - continual-learning
+  - model-merging
+  - kv-cache-quantization
+  - ai-safety
+  - subspace-packing
+  - lean4
+  - z3
+  - formal-verification

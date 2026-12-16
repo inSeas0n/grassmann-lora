@@ -1,0 +1,103 @@
+"""Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing & Contrastive Fiber-SafeKV."""
+
+from __future__ import annotations
+
+__version__ = "1.0.0"
+
+from grassmann_lora.fiber_safekv import (
+    EncodedFiberKV,
+    FiberSafeKVCodec,
+    KVBitBudget,
+    KVQualityReport,
+    compute_sqnr_db,
+    evaluate_kv_codec,
+    fit_lloyd_max_1d,
+    plan_exact_dp_bits,
+)
+from grassmann_lora.gr_merge import (
+    MergeEvalMetrics,
+    gr_merge_adapters,
+    merge_dare,
+    merge_olora_osf,
+    merge_task_arithmetic,
+    merge_ties,
+)
+from grassmann_lora.gtr_stella import (
+    GTRAdapterFit,
+    SlotAssignment,
+    assign_tasks_to_slots,
+    cayley_orthogonal_matrix,
+    cayley_retract,
+    chordal_distance,
+    chordal_distance_sq,
+    fit_gtr_stella_adapter,
+    procrustes_align,
+    project_to_gtr_ball,
+    qr_retract,
+    spectral_overlap,
+)
+from grassmann_lora.packers import (
+    GrassmannAnchorBank,
+    PackingMetrics,
+    build_kronecker_lifted_bank,
+    kronecker_lift_frames,
+    load_grassmannian_record,
+    measure_packing,
+    overcomplete_overlap_floor,
+    pack_grassmann_riemannian,
+    pack_random_qr,
+    rankin_simplex_ceiling,
+)
+from grassmann_lora.safety_subspace import (
+    SafetyFiberBasis,
+    SealedSplitManifest,
+    build_orthonormal_complement,
+    create_sealed_split,
+    extract_contrastive_safety_subspace,
+    mezzadri_qr,
+)
+
+__all__ = [
+    "EncodedFiberKV",
+    "FiberSafeKVCodec",
+    "GTRAdapterFit",
+    "GrassmannAnchorBank",
+    "KVBitBudget",
+    "KVQualityReport",
+    "MergeEvalMetrics",
+    "PackingMetrics",
+    "SafetyFiberBasis",
+    "SealedSplitManifest",
+    "SlotAssignment",
+    "assign_tasks_to_slots",
+    "build_kronecker_lifted_bank",
+    "build_orthonormal_complement",
+    "cayley_orthogonal_matrix",
+    "cayley_retract",
+    "chordal_distance",
+    "chordal_distance_sq",
+    "compute_sqnr_db",
+    "create_sealed_split",
+    "evaluate_kv_codec",
+    "extract_contrastive_safety_subspace",
+    "fit_gtr_stella_adapter",
+    "fit_lloyd_max_1d",
+    "gr_merge_adapters",
+    "kronecker_lift_frames",
+    "load_grassmannian_record",
+    "measure_packing",
+    "merge_dare",
+    "merge_olora_osf",
+    "merge_task_arithmetic",
+    "merge_ties",
+    "mezzadri_qr",
+    "overcomplete_overlap_floor",
+    "pack_grassmann_riemannian",
+    "pack_random_qr",
+    "plan_exact_dp_bits",
+    "procrustes_align",
+    "project_to_gtr_ball",
+    "qr_retract",
+    "rankin_simplex_ceiling",
+    "spectral_overlap",
+]

@@ -1,0 +1,39 @@
+{
+  "title": "Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning & Contrastive Fibered Safety-Subspace KV Protection",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "publication_date": "2026-12-16",
+  "license": "MIT",
+  "access_right": "open",
+  "description": "Overcomplete Grassmannian subspace packing framework for multi-LoRA continual learning and merging strictly inside the orthogonal complement of a contrastive safety subspace, paired with byte-exact 2.000 bpd Fiber-SafeKV and Hybrid SafeKV+EZ KV-cache protection (strictly 0 B GPU). Ships a 4-module Pure-Init Lean 4.37.0 formal proof tower (112 theorems, 27 audited #print axioms strictly <= {propext, Quot.sound} with zero Classical.choice, zero Mathlib, zero sorryAx, zero native_decide, including a pure-Nat kernel certificate for the Gr(2,16) N=49 Kronecker GQA lift to Gr(16,128) max_spec < 0.4622) plus 8/8 failing negative controls (rc=1); 23/23 SymPy and Z3 QF_NRA verification checks with anti-vacuity gates and sharp counterexample witnesses; standalone PEFT and EZ-Lattice SafeKV adapters; bundled CC0-1.0 seed packings attributed to inSeas0n/grassmannian-records (DOI 10.5281/zenodo.25024246); and sealed CPU benchmarks demonstrating -68.7% to -87.1% multi-LoRA interference energy cuts across 1x-8x overcompleteness with 0 dead tasks (vs 105 for O-LoRA/OSF), ~1e-16 safety-nullspace leakage, and +7.66 dB bulk / +36.06 dB safety SQNR gains at exact 2.000 bpd (32 B/vec, 1.000 refusal retention, 0.000 benign FPR). Hybrid licensing: MIT (code), CC0-1.0 (Lean proofs, bundled packing seeds, and sealed benchmark data). Independent research by Jordan D. Endres; not affiliated with or endorsed by Google LLC or Google DeepMind.",
+  "creators": [
+    {
+      "name": "Endres, Jordan D.",
+      "orcid": "0009-0007-1081-324X"
+    }
+  ],
+  "keywords": [
+    "grassmannian",
+    "lora",
+    "continual-learning",
+    "model-merging",
+    "kv-cache-quantization",
+    "ai-safety",
+    "subspace-packing",
+    "lean4",
+    "z3",
+    "formal-verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/inSeas0n/grassmann-lora",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.25024246",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}

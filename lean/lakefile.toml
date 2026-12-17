@@ -5,6 +5,8 @@ defaultTargets = [
   "GeodesicTrustRegion",
   "FiberedSafetyNullspace",
   "CayleyAndByteAccounting",
+  "GrassmannLora",
+  "Challenge",
 ]
 
 [[lean_lib]]
@@ -18,3 +20,9 @@ name = "FiberedSafetyNullspace"
 
 [[lean_lib]]
 name = "CayleyAndByteAccounting"
+
+[[lean_lib]]
+name = "GrassmannLora"
+
+[[lean_lib]]
+name = "Challenge"

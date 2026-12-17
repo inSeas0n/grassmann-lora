@@ -149,7 +149,7 @@ def _cmd_audit_summary(args: argparse.Namespace) -> int:
         "suite_a_keys": sorted(data.keys()),
     }
     print(json.dumps(payload, indent=2))
-    return 0 if (len(lean_files) == 4 and len(neg_files) == 8 and len(seed_files) == 6) else 1
+    return 0 if (len(lean_files) == 6 and len(neg_files) == 8 and len(seed_files) == 6) else 1
 
 
 def build_parser() -> argparse.ArgumentParser:

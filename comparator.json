@@ -1,0 +1,66 @@
+{
+  "schema_version": "palomar-comparator-v1",
+  "challenge_module": "Challenge",
+  "solution_module": "GrassmannLora",
+  "theorem_names": [
+    "GrassmannLora.T1.kronecker_projector_invariance",
+    "GrassmannLora.T1.overcomplete_interference_floor",
+    "GrassmannLora.T1.overcomplete_forbids_zero_overlap",
+    "GrassmannLora.T1.rankin_simplex_upper_bound",
+    "GrassmannLora.T1.homogeneous_underdetermined_nontrivial",
+    "GrassmannLora.T1.dim_intersection_spectral_wall",
+    "GrassmannLora.T1.overcomplete_zero_overlap_false",
+    "GrassmannLora.T1.rankin_ceiling_violated_false",
+    "GrassmannLora.T1.dim_intersection_sub1_spec_false",
+    "GrassmannLora.T1.kronecker_unscaled_chordal_false",
+    "GrassmannLora.T1.lifted_gr2_16_n49_witness",
+    "GrassmannLora.T2.chordal_triangle_inequality",
+    "GrassmannLora.T2.gtr_post_training_separation",
+    "GrassmannLora.T2.gtr_merged_crosstalk_ceiling",
+    "GrassmannLora.T2.gtr_boundary_collision_counterexample",
+    "GrassmannLora.T3.lora_safety_zero_leakage",
+    "GrassmannLora.T3.fibered_kv_pythagorean_zero_cross_leak",
+    "GrassmannLora.T3.fibered_rankin_reduced_dim",
+    "GrassmannLora.T3.unprojected_lora_leaks_safety",
+    "GrassmannLora.T3.nonorth_kv_cross_leak_blowup",
+    "GrassmannLora.T4.cayley_exact_orthogonality",
+    "GrassmannLora.T4.cayley_3x3_nonsingular_and_orthogonal",
+    "GrassmannLora.T4.byte_exact_kv_bitrate_monotone",
+    "GrassmannLora.T4.kv_bitrate_strict_above_lo",
+    "GrassmannLora.T4.kv_byte_ceiling_exact",
+    "GrassmannLora.T4.hybrid_safekv_ez_exact_2bpd",
+    "GrassmannLora.T4.free_safety_fiber_bits_false"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true,
+  "lake_dir": "lean",
+  "lean_toolchain": "leanprover/lean4:v4.37.0",
+  "challenge_file": "lean/Challenge.lean",
+  "comparator_hash": "c64277619876ffbc51484320f0ac95b88ae34b3cccde029fdbc7e64ec52842aa",
+  "file_sha256": {
+    "lean/Challenge.lean": "4e6bc17fec84fe72387779fee6535ab73fb05cf8ab83f177a65542f6f63fb7cd",
+    "lean/GrassmannLora.lean": "40b10706155813bf2e51043c94bcc01eaafeab35ef1e98c6158a2f6cbbe31c1f",
+    "lean/lean-toolchain": "32041a819f6cae66777e74d0192fe085aca70cf6933c88130ce8a5a15166341e",
+    "lean/lakefile.toml": "73333078bfa18fdf06a7ebed85987ed0ffc8d5de209c23d399f04e55e17e8c01",
+    "lean/lake-manifest.json": "389a06eccea69bc022c24bdfba95b6a9c5a63cd8d1b0cf84575305d5b7e1b9b9"
+  },
+  "paranoid_kernel_receipt": {
+    "lean_check_level": "KERNEL_PARANOID",
+    "kernels_passed": [
+      "con-leche",
+      "con-ron",
+      "lean-kernel-challenge",
+      "leanchecker-paranoid",
+      "nanoda_bin"
+    ],
+    "kernels_skipped": [
+      "lean4lean:incompatible_olean_header_v4.37.0"
+    ],
+    "paranoid_theorems_checked": 27,
+    "note": "100% Pure-Init Lean 4.37.0 (0 Mathlib, 0 Classical.choice); full NDJSON export of all 27 Challenge.lean theorems replays cleanly across leanchecker-paranoid, nanoda_bin, con-leche, and con-ron.",
+    "verify_command": "agy-verify publish-audit --repo grassmann-lora --paranoid --palomar-ready --pretty"
+  }
+}

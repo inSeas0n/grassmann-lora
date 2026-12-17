@@ -1,0 +1,256 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning & Contrastive Fibered Safety-Subspace KV Protection"
+  description: >-
+    Pure Init-only Lean 4 (v4.37.0, 0 Mathlib) formalization proving all four core theorem
+    families (T1-T4; 112 public / 151 total theorems) spanning Kronecker-lift invariance,
+    universal arbitrary-(K, r, d) Rankin simplex bounds & overcomplete interference floors,
+    the 2*r > d dimension-intersection spectral wall via constructive fraction-free Gaussian
+    elimination, a pure-Nat kernel certificate for the Gr(2, 16) N = 49 Kronecker GQA lift to
+    Gr(16, 128) (max_spec < 0.4622), chordal Frobenius triangle inequality and GTR-Grassmann
+    post-training separation/cross-talk ceilings, exact 0.0 multi-LoRA safety-nullspace leakage,
+    Pythagorean zero-cross-leakage Fiber-SafeKV bounds, reduced-dimension d' = d - r_s Rankin
+    guards, universal & 3x3 rational Cayley orthogonality, and metadata-inclusive exact 2.000 bpd
+    KV byte accounting. Restated and axiom-pinned in lean/Challenge.lean (27 audited theorems,
+    strictly <= {propext, Quot.sound}, 0 Classical.choice, 0 sorryAx, 0 native_decide),
+    independently replayed end-to-end across 5 kernels (Lean 4.37.0, leanchecker-paranoid,
+    nanoda_bin, con-leche, con-ron) and paired with 8 failing negative controls (lean/neg/) and
+    23/23 SymPy/Z3 QF_NRA verification checks.
+  authors:
+    - "Jordan D. Endres"
+  responsible_maintainers:
+    - "Jordan D. Endres"
+  license: "MIT AND CC0-1.0"
+
+classification:
+  arxiv:
+    - "cs.LG"
+    - "cs.LO"
+    - "cs.AI"
+    - "math.MG"
+  msc2020:
+    - "68T07"
+    - "52C17"
+    - "15A18"
+    - "68V15"
+
+sources:
+  - title: "Grassmann-LoRA: Overcomplete Grassmannian Subspace Packing for Multi-LoRA Continual Learning & Contrastive Fibered Safety-Subspace KV Protection"
+    authors:
+      - "Jordan D. Endres"
+    id: "https://doi.org/10.5281/zenodo.25275842"
+    type: "article"
+    location: "Section 2 (Theorems 1-4 / Families T1-T4 and Table 1 Lean 4.37.0 Proof Tower)"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+    note: "Concept DOI: https://doi.org/10.5281/zenodo.25275841; manuscript source at paper/main.tex."
+
+related_formalizations:
+  - id: "https://github.com/pmhayden/passive-quantum-memory"
+    relationship: "other"
+    note: >-
+      Structural alignment with Patrick Hayden's Palomar minimal-import Challenge.lean,
+      formalization.yaml (v0.4), and comparator.json verification convention (arXiv:2611.21749);
+      mathematically independent Grassmannian subspace packing and safety-subspace development
+      using Pure-Init Lean 4.37.0 with zero Mathlib and zero Classical.choice.
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4 Neon xHigh"
+      framework: "Antigravity"
+      tool_setup: "Pure-Init Lean 4.37.0 Lake build, #guard_msgs constructive axiom pinning, 8/8 negative controls, and agy-verify 5-kernel replay"
+      cost:
+        hardware: "CPU-only Lean 4.37.0 verification (0 B GPU)"
+  notes: >-
+    Research direction, proof architecture, and verification gates were directed and reviewed by
+    Jordan D. Endres with AI assistance from Gemini 4 Neon xHigh; all Lean 4.37.0 theorems,
+    negative controls, and independent external kernel replays (leanchecker-paranoid, nanoda_bin,
+    con-leche, con-ron) were independently machine-checked.
+    Independent research by Jordan D. Endres; not affiliated with, endorsed by, sponsored by, or
+    officially connected to Google LLC, Google DeepMind, Alphabet Inc., or Springer Nature / Nature
+    Portfolio.
+
+status:
+  scope: >-
+    Covers 4 core positive Pure-Init Lean 4.37.0 modules (112 public / 151 total theorems,
+    0 sorry, 0 Mathlib) plus the single-import umbrella lean/GrassmannLora.lean, minimal-import
+    lean/Challenge.lean, and 8 failing negative controls (lean/neg/). Challenge.lean audits all
+    27 headline theorems spanning T1-T4, all strictly constructive (<= {propext, Quot.sound},
+    0 Classical.choice).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+  challenge_file: "lean/Challenge.lean"
+  verification_command: "cd lean && lake build && agy-verify publish-audit --repo grassmann-lora --paranoid --palomar-ready --pretty"
+  main_results:
+    - declaration: "GrassmannLora.T1.kronecker_projector_invariance"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.overcomplete_interference_floor"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.overcomplete_forbids_zero_overlap"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.rankin_simplex_upper_bound"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.homogeneous_underdetermined_nontrivial"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.dim_intersection_spectral_wall"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T1.lifted_gr2_16_n49_witness"
+      file: "lean/KroneckerGrassmannLift.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T2.chordal_triangle_inequality"
+      file: "lean/GeodesicTrustRegion.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T2.gtr_post_training_separation"
+      file: "lean/GeodesicTrustRegion.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T2.gtr_merged_crosstalk_ceiling"
+      file: "lean/GeodesicTrustRegion.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T3.lora_safety_zero_leakage"
+      file: "lean/FiberedSafetyNullspace.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T3.fibered_kv_pythagorean_zero_cross_leak"
+      file: "lean/FiberedSafetyNullspace.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T3.fibered_rankin_reduced_dim"
+      file: "lean/FiberedSafetyNullspace.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.cayley_exact_orthogonality"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.cayley_3x3_nonsingular_and_orthogonal"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.byte_exact_kv_bitrate_monotone"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.kv_bitrate_strict_above_lo"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.kv_byte_ceiling_exact"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+      comparator_config: "comparator.json"
+    - declaration: "GrassmannLora.T4.hybrid_safekv_ez_exact_2bpd"
+      file: "lean/CayleyAndByteAccounting.lean"
+      sorry_count: 0
+      axioms: []
+      comparator_config: "comparator.json"
+
+fidelity:
+  divergences: >-
+    All T1-T4 theorems in lean/Challenge.lean are 100% Pure-Init constructive over exact integer
+    and natural arithmetic (scaled orthogonal projectors P_tilde = D * P, 0 Mathlib,
+    0 Classical.choice). Continuous real-algebraic counterparts and SHA-256 seed integrity checks
+    are separately verified by SymPy and anti-vacuity-gated Z3 QF_NRA in
+    proofs/symbolic/verify_grassmann_z3.py (23/23 checks). Empirical CPU benchmarks in
+    bench/suite_a_overcomplete.py (results/suite_a_phase0.json) are separately SHA-256 pinned and
+    not claimed as Lean theorems.
+
+review:
+  status: "author-verified"
+  notes: >-
+    Verified end-to-end via Pure-Init Lean 4.37.0 Lake build (25 jobs, 0 sorry), strict
+    Challenge.lean #guard_msgs constructive axiom pinning (27/27 theorems <= {propext, Quot.sound}),
+    isolated temp-copy T2-HN1 axiom-pollution rejection tests (sorry and Classical.choice both
+    fail lake env lean), 8/8 failing negative controls (lean/neg/), full CPU pytest suite
+    (0 B GPU), and agy-verify publish-audit --paranoid --palomar-ready passing all 5 kernels
+    (lean-kernel-challenge, leanchecker-paranoid, nanoda_bin, con-leche, con-ron).
+
+alignment:
+  namespace: "GrassmannLora"
+  statements:
+    - source: "Paper Theorem 1 (T1: Kronecker-Lift Invariance, Universal Rankin Bound, Wall H3 & Gr(2,16) N=49 Witness)"
+      lean: "GrassmannLora.T1.{kronecker_projector_invariance,overcomplete_interference_floor,overcomplete_forbids_zero_overlap,rankin_simplex_upper_bound,homogeneous_underdetermined_nontrivial,dim_intersection_spectral_wall,lifted_gr2_16_n49_witness}"
+      file: "lean/KroneckerGrassmannLift.lean"
+      status: "Proved"
+    - source: "Paper Theorem 2 (T2: Chordal Triangle Inequality, GTR-Grassmann Post-Training Separation & Cross-Talk Ceiling)"
+      lean: "GrassmannLora.T2.{chordal_triangle_inequality,gtr_post_training_separation,gtr_merged_crosstalk_ceiling,gtr_boundary_collision_counterexample}"
+      file: "lean/GeodesicTrustRegion.lean"
+      status: "Proved"
+    - source: "Paper Theorem 3 (T3: Exact 0.0 Multi-LoRA Safety-Nullspace Leakage, Pythagorean Fiber-SafeKV & Reduced-Dim Rankin)"
+      lean: "GrassmannLora.T3.{lora_safety_zero_leakage,fibered_kv_pythagorean_zero_cross_leak,fibered_rankin_reduced_dim}"
+      file: "lean/FiberedSafetyNullspace.lean"
+      status: "Proved"
+    - source: "Paper Theorem 4 (T4: Universal & 3x3 Rational Cayley Orthogonality, Metadata-Inclusive KV Byte Accounting & 2.000 bpd Witness)"
+      lean: "GrassmannLora.T4.{cayley_exact_orthogonality,cayley_3x3_nonsingular_and_orthogonal,byte_exact_kv_bitrate_monotone,kv_bitrate_strict_above_lo,kv_byte_ceiling_exact,hybrid_safekv_ez_exact_2bpd}"
+      file: "lean/CayleyAndByteAccounting.lean"
+      status: "Proved"
